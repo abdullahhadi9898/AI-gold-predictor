@@ -1,3 +1,5 @@
+from supabase import create_client, Client
+import os
 import yfinance as yf
 import pandas as pd
 import joblib
