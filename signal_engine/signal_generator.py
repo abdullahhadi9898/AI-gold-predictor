@@ -74,7 +74,7 @@ def generate_signal():
     print(f"💡 Reason: {reason}")
     print("=" * 45 + "\n")
 
-    # 🚀 TRIGGER THE DELIVERY SYSTEM (this was the missing piece!)
+    # 🚀 TRIGGER THE DELIVERY SYSTEM & SAVE TO DATABASE
     if signal != "NO TRADE":
         signal_payload = {
             'signal': signal,
@@ -88,8 +88,24 @@ def generate_signal():
         print("📡 Dispatching alerts...")
         send_to_discord(signal_payload)
         send_to_gmail(signal_payload)
+
+        # 💾 Save to Supabase Database
+        try:
+            supabase_url = os.getenv("SUPABASE_URL")
+            supabase_key = os.getenv("SUPABASE_KEY")
+            supabase: Client = create_client(supabase_url, supabase_key)
+            
+            data_to_insert = {
+                "signal_type": signal,
+                "entry_price": current_price,
+                "stop_loss": stop_loss,
+                "take_profit": take_profit,
+                "ai_direction": ai_direction,
+                "sentiment_score": sentiment_score
+            }
+            supabase.table("signals").insert(data_to_insert).execute()
+            print("✅ Signal saved to database!")
+        except Exception as e:
+            print(f"❌ Failed to save to database: {e}")
     else:
         print("💤 No trade generated. Alerts skipped.")
-
-if __name__ == "__main__":
-    generate_signal()
