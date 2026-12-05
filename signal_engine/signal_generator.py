@@ -46,7 +46,7 @@ def generate_signal():
     take_profit = 0
     
     # Confluence Logic
-    if ai_direction == "UP" and sentiment_score > -0.1:
+    if ai_direction == "UP" and sentiment_score > -1.0:
         signal = "BUY / LONG 📈"
         reason = "AI predicts UP + News is Neutral/Bullish"
         stop_loss = current_price - (1.5 * atr)
