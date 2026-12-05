@@ -1,0 +1,32 @@
+name: Gold AI Signal Engine
+
+on:
+  schedule:
+    - cron: '*/15 14-21 * * 1-5'
+
+jobs:
+  run-signal-engine:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.10'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install yfinance pandas scikit-learn vaderSentiment requests python-dotenv joblib
+
+      - name: Create .env file from Secrets
+        run: |
+          echo "DISCORD_WEBHOOK_URL=${{ secrets.DISCORD_WEBHOOK_URL }}" > .env
+          echo "GMAIL_ADDRESS=${{ secrets.GMAIL_ADDRESS }}" >> .env
+          echo "GMAIL_APP_PASSWORD=${{ secrets.GMAIL_APP_PASSWORD }}" >> .env
+
+      - name: Run Signal Generator
+        run: python signal_engine/signal_generator.py
