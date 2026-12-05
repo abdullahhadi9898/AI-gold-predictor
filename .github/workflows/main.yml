@@ -21,7 +21,7 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install yfinance pandas scikit-learn vaderSentiment requests python-dotenv joblib
+          pip install yfinance pandas scikit-learn vaderSentiment requests python-dotenv joblib supabase
 
       - name: Create .env file from Secrets
         run: |
