@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Gold Predictor | Institutional-Grade Signals</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;600;700&family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        cream: '#f5ede0',
+                        ink: '#0a0a0a',
+                        signalRed: '#e0301e',
+                        gold: '#f5c542',
+                    },
+                    fontFamily: {
+                        serif: ['Fraunces', 'serif'],
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['Space Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #0a0a0a; color: #f5ede0; }
+        .glow { box-shadow: 0 0 20px rgba(245, 197, 66, 0.15); }
+    </style>
+</head>
+<body class="font-sans antialiased">
+
+    <!-- NAVIGATION -->
+    <nav class="border-b border-ink/20 bg-ink/80 backdrop-blur-md fixed w-full z-50 top-0">
+        <div class="max-w-6xl mx-auto px-6 py-4 flex justify-between items-center">
+            <div class="font-serif font-bold text-2xl text-gold tracking-wide">AGP <span class="text-cream/50 text-sm font-sans font-normal">v2.4</span></div>
+            <a href="https://ai-gold-predictor.streamlit.app/" target="_blank" class="bg-gold text-ink font-mono text-sm font-bold px-5 py-2 rounded hover:bg-cream transition-colors">
+                Launch Terminal ->
+            </a>
+        </div>
+    </nav>
+
+    <!-- HERO SECTION -->
+    <section class="pt-32 pb-20 px-6 text-center max-w-4xl mx-auto">
+        <div class="inline-block bg-ink border border-gold/20 rounded-full px-4 py-1 mb-6">
+            <span class="font-mono text-xs text-gold tracking-widest uppercase">● Live Market Engine</span>
+        </div>
+        <h1 class="font-serif text-5xl md:text-7xl font-bold text-cream leading-tight mb-6">
+            Institutional-Grade <br>
+            <span class="text-gold">AI Gold Signals.</span>
+        </h1>
+        <p class="font-sans text-lg text-cream/60 max-w-2xl mx-auto mb-10 leading-relaxed">
+            Stop guessing. Our cloud-native engine combines NLP sentiment analysis, technical indicators (RSI/MACD), and XGBoost machine learning to deliver high-probability XAUUSD signals.
+        </p>
+        <div class="flex flex-col md:flex-row gap-4 justify-center">
+            <a href="https://ai-gold-predictor.streamlit.app/" target="_blank" class="bg-gold text-ink font-mono font-bold px-8 py-4 rounded-lg hover:bg-cream transition-all glow text-lg">
+                View Live Dashboard
+            </a>
+            <a href="#how-it-works" class="border border-cream/20 text-cream font-mono font-bold px-8 py-4 rounded-lg hover:border-gold hover:text-gold transition-all text-lg">
+                How It Works
+            </a>
+        </div>
+    </section>
+
+    <!-- STATS GRID -->
+    <section class="py-10 px-6 border-y border-ink/20 bg-ink/50">
+        <div class="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
+            <div>
+                <div class="font-mono text-4xl font-bold text-gold mb-2">61%+</div>
+                <div class="font-sans text-sm text-cream/50 uppercase tracking-wider">Model Accuracy</div>
+            </div>
+            <div>
+                <div class="font-mono text-4xl font-bold text-cream mb-2">24/7</div>
+                <div class="font-sans text-sm text-cream/50 uppercase tracking-wider">Cloud Automation</div>
+            </div>
+            <div>
+                <div class="font-mono text-4xl font-bold text-signalRed mb-2">0.00</div>
+                <div class="font-sans text-sm text-cream/50 uppercase tracking-wider">Emotional Bias</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- HOW IT WORKS -->
+    <section id="how-it-works" class="py-24 px-6 max-w-6xl mx-auto">
+        <h2 class="font-serif text-4xl font-bold text-cream text-center mb-16">The Confluence Engine</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-10">
+            <!-- Card 1 -->
+            <div class="bg-ink border border-cream/10 p-8 rounded-xl hover:border-gold/50 transition-colors">
+                <div class="font-mono text-gold text-4xl mb-4">01</div>
+                <h3 class="font-serif text-2xl font-bold text-cream mb-3">Market Ingestion</h3>
+                <p class="font-sans text-cream/60 leading-relaxed">We fetch live 1-hour XAUUSD candles and institutional technical indicators (RSI, MACD, Bollinger Bands) directly from the market.</p>
+            </div>
+            <!-- Card 2 -->
+            <div class="bg-ink border border-cream/10 p-8 rounded-xl hover:border-gold/50 transition-colors">
+                <div class="font-mono text-gold text-4xl mb-4">02</div>
+                <h3 class="font-serif text-2xl font-bold text-cream mb-3">NLP Sentiment</h3>
+                <p class="font-sans text-cream/60 leading-relaxed">Our VADER NLP engine scans live financial news headlines, scoring market sentiment from -1.0 (Extreme Fear) to +1.0 (Extreme Greed).</p>
+            </div>
+            <!-- Card 3 -->
+            <div class="bg-ink border border-cream/10 p-8 rounded-xl hover:border-gold/50 transition-colors">
+                <div class="font-mono text-gold text-4xl mb-4">03</div>
+                <h3 class="font-serif text-2xl font-bold text-cream mb-3">XGBoost Decision</h3>
+                <p class="font-sans text-cream/60 leading-relaxed">The AI only triggers a BUY/SELL signal when technicals and sentiment align. If confluence isn't met, it stays flat. No forced trades.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA FOOTER -->
+    <section class="py-24 px-6 text-center border-t border-ink/20 bg-gradient-to-b from-ink to-ink/80">
+        <h2 class="font-serif text-4xl md:text-5xl font-bold text-cream mb-6">Ready to see the engine in action?</h2>
+        <p class="font-sans text-cream/60 mb-10 max-w-xl mx-auto">Access the live terminal, view the historical track record, and monitor real-time AI predictions.</p>
+        <a href="https://ai-gold-predictor.streamlit.app/" target="_blank" class="inline-block bg-gold text-ink font-mono font-bold px-10 py-5 rounded-lg hover:bg-cream transition-all glow text-xl">
+            Open Live Terminal
+        </a>
+        <div class="mt-16 font-mono text-xs text-cream/30">
+            © 2026 AI Gold Predictor. Powered by Datanama Design System.
+        </div>
+    </section>
+
+</body>
+</html>
