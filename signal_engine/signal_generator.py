@@ -129,3 +129,15 @@ def generate_signal():
             print(f"❌ Failed to save signal: {e}")
     else:
         print("💤 No trade generated. Alerts skipped.")
+
+from dotenv import load_dotenv
+load_dotenv()
+
+if __name__ == "__main__":
+    try:
+        generate_signal()
+    except Exception as e:
+        import traceback
+        print("💥💥💥 FATAL ERROR IN SCRIPT 💥💥💥")
+        traceback.print_exc()
+        raise
