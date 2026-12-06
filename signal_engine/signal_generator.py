@@ -6,7 +6,21 @@ import yfinance as yf
 import pandas as pd
 import joblib
 import sys
-import os
+
+
+def get_supabase_client():
+    """Initialize and return a Supabase client (created inside the call stack
+    that uses it, avoiding any module-level / scoping issues)."""
+    supabase_url = os.getenv("SUPABASE_URL")
+    supabase_key = os.getenv("SUPABASE_KEY")
+
+    # Fallback to the project defaults if the env vars are missing
+    if not supabase_url:
+        supabase_url = "https://rfnhdnukdmoqigpvhyvx.supabase.co"
+    if not supabase_key:
+        supabase_key = "sb_publishable_0tU8pCDzCllZ0oPkXadlsg_pgtS8atG"
+
+    return create_client(supabase_url, supabase_key)
 
 # This allows us to import from the ai_engine and delivery folders
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -14,6 +28,10 @@ from ai_engine.sentiment import analyze_sentiment
 from delivery.dispatcher import send_to_discord, send_to_gmail
 
 def generate_signal():
+    # Initialize the Supabase client INSIDE the function so it's always
+    # bound before use (fixes UnboundLocalError).
+    supabase: Client = get_supabase_client()
+
     print("🚀 INITIALIZING GOLD SIGNAL ENGINE...\n")
 
     print("📡 Fetching live market data...")
@@ -68,9 +86,7 @@ def generate_signal():
     print(f"🚨 XAUUSD SIGNAL: {signal}")
     print("=" * 45)
     print(f"📊 Entry Price:  ${current_price:.2f}")
-    supabase.table("market_data").insert(...).execute()
     if signal != "NO TRADE":
-        supabase.table("signals").insert(...).execute()
         print(f"🛑 Stop Loss:    ${stop_loss:.2f}")
         print(f"🎯 Take Profit:  ${take_profit:.2f}")
     print(f"🧠 AI Prediction:  {ai_direction}")
@@ -83,10 +99,6 @@ def generate_signal():
     
     # 1. ALWAYS save the market snapshot (even if it's a NO TRADE)
     try:
-        supabase_url = os.getenv("https://rfnhdnukdmoqigpvhyvx.supabase.co")
-        supabase_key = os.getenv("sb_publishable_0tU8pCDzCllZ0oPkXadlsg_pgtS8atG")
-        supabase: Client = create_client(supabase_url, supabase_key)
-        
         market_data = {
             "price": current_price,
             "ai_prediction": ai_direction,
@@ -130,8 +142,6 @@ def generate_signal():
     else:
         print("💤 No trade generated. Alerts skipped.")
 
-from dotenv import load_dotenv
-load_dotenv()
 
 if __name__ == "__main__":
     try:

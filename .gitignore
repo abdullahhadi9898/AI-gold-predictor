@@ -1,5 +1,2 @@
-   .env
-   __pycache__/
-   *.pyc
-   data/processed/*.csv
-   .ipynb_checkpoints/
+__pycache__/
+*.pyc
