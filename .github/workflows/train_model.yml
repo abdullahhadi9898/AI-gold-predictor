@@ -2,7 +2,8 @@ name: Train AI Brain
 
 on:
   workflow_dispatch:
-
+permissions:
+  contents: write
 jobs:
   train:
     runs-on: ubuntu-latest
