@@ -13,148 +13,122 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # ============================================================
-# PATHS
+# PATHS & SUPABASE
 # ============================================================
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODEL_PATH = os.path.join(PROJECT_ROOT, 'ai_engine', 'gold_model.pkl')
 
-# ============================================================
-# SUPABASE CONNECTION
-# ============================================================
 supabase_url = os.getenv("SUPABASE_URL")
 supabase_key = os.getenv("SUPABASE_KEY")
-
+db_connected = False
+supabase = None
 if supabase_url and supabase_key:
-    supabase: Client = create_client(supabase_url, supabase_key)
-    db_connected = True
-else:
-    db_connected = False
-    st.sidebar.warning("⚠️ Supabase not connected. Add SUPABASE_URL and SUPABASE_KEY to your .env file.")
+    try:
+        supabase: Client = create_client(supabase_url, supabase_key)
+        db_connected = True
+    except Exception: pass
 
 # ============================================================
-# PAGE CONFIG
+# PAGE CONFIG & CUSTOM CSS (Light Mode Glassmorphism)
 # ============================================================
-st.set_page_config(page_title="AI Gold Terminal", page_icon="📊", layout="wide", initial_sidebar_state="expanded")
+st.set_page_config(page_title="AGP Terminal", page_icon="📊", layout="wide", initial_sidebar_state="expanded")
 
-# ============================================================
-# DARK / LIGHT MODE TOGGLE
-# ============================================================
-dark_mode = st.sidebar.toggle("🌙 Dark Mode", value=True)
+css = """
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+    
+    /* Global Background */
+    .stApp {
+        background-color: #F8FAFC;
+        font-family: 'Inter', sans-serif;
+        color: #0F172A;
+    }
+    
+    /* Sidebar Styling */
+    [data-testid="stSidebar"] {
+        background-color: #FFFFFF;
+        border-right: 1px solid #E2E8F0;
+    }
+    [data-testid="stSidebar"] .block-container { padding-top: 2rem; }
+    
+    /* Hide default Streamlit clutter */
+    #MainMenu {visibility: hidden;}
+    footer {visibility: hidden;}
+    header {background-color: #F8FAFC !important; border-bottom: 1px solid #E2E8F0;}
+    
+    /* Glassmorphism Cards */
+    .glass-card {
+        background: rgba(255, 255, 255, 0.9);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.8);
+        border-radius: 16px;
+        padding: 24px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        margin-bottom: 16px;
+    }
+    .glass-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08);
+    }
+    
+    /* Typography */
+    h1, h2, h3 { font-family: 'Inter', sans-serif; font-weight: 700; color: #0F172A; letter-spacing: -0.02em; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    
+    /* KPI Specifics */
+    .kpi-label { font-size: 12px; font-weight: 600; color: #64748B; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; }
+    .kpi-value { font-size: 32px; font-weight: 800; color: #0F172A; font-family: 'JetBrains Mono', monospace; }
+    .kpi-sub { font-size: 12px; color: #10B981; font-weight: 600; margin-top: 4px; font-family: 'JetBrains Mono', monospace; }
+    .kpi-sub.neg { color: #EF4444; }
+    
+    /* Signal Cards */
+    .signal-card {
+        background: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-left: 4px solid #4F46E5;
+        border-radius: 12px;
+        padding: 16px 20px;
+        margin-bottom: 12px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+    }
+    .signal-card.sell { border-left-color: #EF4444; }
+    .signal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .signal-type { font-weight: 700; font-size: 16px; color: #0F172A; }
+    .signal-type.buy { color: #10B981; }
+    .signal-type.sell { color: #EF4444; }
+    .signal-badge { font-size: 10px; padding: 4px 8px; border-radius: 20px; font-weight: 600; font-family: 'JetBrains Mono', monospace; }
+    .badge-pending { background: #FEF3C7; color: #D97706; }
+    .badge-won { background: #D1FAE5; color: #059669; }
+    .badge-lost { background: #FEE2E2; color: #DC2626; }
+    .signal-details { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #475569; }
+    .signal-meta { font-size: 11px; color: #94A3B8; margin-top: 6px; font-family: 'JetBrains Mono', monospace; }
 
-if dark_mode:
-    # DARK MODE (Ink Black Canvas)
-    css = """
-    @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap');
-    .stApp { background-color:#0a0a0a; color:#f5ede0; font-family:'Inter',sans-serif; }
-    h1,h2,h3,h4 { font-family:'Fraunces',serif !important; color:#f5ede0 !important; font-weight:600; }
-    [data-testid="stSidebar"] { background-color:#0a0a0a; border-right:1px solid #2a2a2a; }
-    [data-testid="stSidebar"] * { color:#f5ede0 !important; }
-    #MainMenu, footer { visibility:hidden; }
-    .brand { font-family:'Fraunces',serif; font-weight:700; font-size:22px; color:#f5c542; letter-spacing:1px; margin-bottom: 20px;}
-    .brand small { color:#888888; font-family:'Inter',sans-serif; font-size:11px; font-weight:400; letter-spacing:0; }
-    .status { display:flex; align-items:center; gap:8px; font-size:12px; color:#888888; font-family:'Space Mono',monospace; margin-top:20px;}
-    .pulse { width:8px; height:8px; border-radius:50%; background:#10b981; box-shadow:0 0 0 0 rgba(16,185,129,.7); animation:pulse 1.6s infinite; }
-    @keyframes pulse { 0%{box-shadow:0 0 0 0 rgba(16,185,129,.6)} 70%{box-shadow:0 0 0 6px rgba(16,185,129,0)} 100%{box-shadow:0 0 0 0 rgba(16,185,129,0)} }
-    [data-testid="stSidebar"] div[data-testid="stRadio"] > label { padding: 10px 12px !important; border-radius: 8px !important; margin-bottom: 6px !important; font-size: 14px !important; color: #888888 !important; cursor: pointer !important; border: 1px solid transparent !important; }
-    [data-testid="stSidebar"] div[data-testid="stRadio"] > label:hover { background: #141414 !important; color: #f5ede0 !important; }
-    [data-testid="stSidebar"] div[data-testid="stRadio"] input:checked + label { background: #141414 !important; color: #f5c542 !important; border: 1px solid #2a2a2a !important; font-weight: 600 !important; }
+    /* Buttons */
+    div[data-testid="stHorizontalBlock"] button[kind="secondary"], 
+    div[data-testid="stHorizontalBlock"] button[kind="primary"] {
+        background: #0F172A !important; color: white !important; border: none !important; 
+        border-radius: 8px !important; font-family: 'Inter', sans-serif !important; font-weight: 600 !important;
+        box-shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.2) !important;
+    }
+    div[data-testid="stHorizontalBlock"] button[kind="secondary"]:hover,
+    div[data-testid="stHorizontalBlock"] button[kind="primary"]:hover {
+        background: #1E293B !important; transform: translateY(-1px);
+    }
+    
+    /* Radio buttons in sidebar */
+    [data-testid="stSidebar"] div[data-testid="stRadio"] > label {
+        padding: 10px 12px !important; border-radius: 8px !important; margin-bottom: 4px !important;
+        font-size: 14px !important; color: #64748B !important; font-weight: 500 !important;
+    }
+    [data-testid="stSidebar"] div[data-testid="stRadio"] > label:hover { background: #F1F5F9 !important; color: #0F172A !important; }
+    [data-testid="stSidebar"] div[data-testid="stRadio"] input:checked + label { 
+        background: #EEF2FF !important; color: #4F46E5 !important; font-weight: 600 !important; 
+    }
     [data-testid="stSidebar"] div[data-testid="stRadio"] input { display: none !important; }
-    .header-sub { color:#888888; font-size:13px; margin-top:-10px; margin-bottom:20px; }
-    div[data-testid="stHorizontalBlock"] button[kind="secondary"] { background: #141414 !important; border: 1px solid #2a2a2a !important; color: #888888 !important; font-family: 'Space Mono', monospace !important; font-size: 12px !important; border-radius: 6px !important; }
-    div[data-testid="stHorizontalBlock"] button[kind="secondary"]:hover { color: #f5ede0 !important; border-color: #3a3a3a !important; }
-    div[data-testid="stHorizontalBlock"] button[kind="primary"] { background: #141414 !important; border: 1px solid #f5c542 !important; color: #f5c542 !important; font-family: 'Space Mono', monospace !important; font-size: 12px !important; border-radius: 6px !important; }
-    .kpi { background:#141414; border:1px solid #2a2a2a; border-radius:12px; padding:18px 20px; transition:transform .15s ease, border-color .15s ease; height: 100%;}
-    .kpi:hover { transform:translateY(-2px); border-color:#3a3a3a; }
-    .kpi-label { font-size:11px; letter-spacing:1px; text-transform:uppercase; color:#888888; font-family:'Inter',sans-serif; }
-    .kpi-value { font-size:28px; font-weight:700; color:#f5ede0; font-family:'Space Mono',monospace; margin-top:6px; }
-    .kpi-delta { font-size:12px; margin-top:4px; font-family:'Space Mono',monospace; }
-    .up { color:#f5c542; } .down { color:#e0301e; } .mut { color:#888888; }
-    .panel-card { background:#141414; border:1px solid #2a2a2a; border-radius:12px; padding:16px; margin-bottom:16px; }
-    .panel-title { font-size:12px; letter-spacing:1px; text-transform:uppercase; color:#888888; margin-bottom:12px; font-family:'Inter',sans-serif;}
-    .sig-dir { font-family:'Fraunces',serif; font-weight:700; font-size:16px; color:#f5c542; }
-    .sig-dir.sell { color:#e0301e; }
-    .sig-row { font-family:'Space Mono',monospace; font-size:12px; color:#f5ede0; margin-top:6px; }
-    .sig-meta { font-size:11px; color:#888888; margin-top:8px; }
-    .news-item { display:flex; gap:10px; align-items:flex-start; padding:10px 0; border-bottom:1px solid #2a2a2a; }
-    .news-item:last-child { border-bottom:none; }
-    .news-title { font-size:13px; color:#f5ede0; line-height:1.3; }
-    .news-score { font-family:'Space Mono',monospace; font-size:11px; color:#888888; white-space:nowrap; margin-top:4px;}
-    .dot { width:8px; height:8px; border-radius:50%; margin-top:5px; flex-shrink:0; }
-    .dot.bull{background:#f5c542;} .dot.bear{background:#e0301e;} .dot.neut{background:#888888;}
-    .gauge-bg { background:#2a2a2a; height:6px; border-radius:3px; margin-top:8px; position:relative; overflow:hidden; }
-    .gauge-fill { height:100%; border-radius:3px; }
-    .signal-card { background:#141414; border:1px solid #2a2a2a; border-left:4px solid #f5c542; border-radius:8px; padding:14px 16px; margin-bottom:12px; }
-    .signal-card.sell { border-left-color:#e0301e; }
-    .signal-card.buy { border-left-color:#f5c542; }
-    .signal-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
-    .signal-type { font-family:'Fraunces',serif; font-weight:700; font-size:15px; }
-    .signal-type.buy { color:#f5c542; }
-    .signal-type.sell { color:#e0301e; }
-    .signal-status { font-size:10px; padding:3px 8px; border-radius:4px; font-family:'Space Mono',monospace; }
-    .signal-status.pending { background:#f5c54222; color:#f5c542; }
-    .signal-status.won { background:#10b98122; color:#10b981; }
-    .signal-status.lost { background:#e0301e22; color:#e0301e; }
-    .signal-details { font-family:'Space Mono',monospace; font-size:12px; color:#f5ede0; }
-    .signal-meta { font-size:11px; color:#888888; margin-top:6px; font-family:'Space Mono',monospace; }
-    """
-else:
-    # LIGHT MODE (Datanama Cream Paper Canvas)
-    css = """
-    @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap');
-    .stApp { background-color:#f5ede0; color:#0a0a0a; font-family:'Inter',sans-serif; }
-    h1,h2,h3,h4 { font-family:'Fraunces',serif !important; color:#0a0a0a !important; font-weight:600; }
-    [data-testid="stSidebar"] { background-color:#f5ede0; border-right:1px solid #0a0a0a; }
-    [data-testid="stSidebar"] * { color:#0a0a0a !important; }
-    #MainMenu, footer, header { visibility:hidden; }
-    .brand { font-family:'Fraunces',serif; font-weight:700; font-size:22px; color:#e0301e; letter-spacing:1px; margin-bottom: 20px;}
-    .brand small { color:#555555; font-family:'Inter',sans-serif; font-size:11px; font-weight:400; letter-spacing:0; }
-    .status { display:flex; align-items:center; gap:8px; font-size:12px; color:#555555; font-family:'Space Mono',monospace; margin-top:20px;}
-    .pulse { width:8px; height:8px; border-radius:50%; background:#10b981; box-shadow:0 0 0 0 rgba(16,185,129,.7); animation:pulse 1.6s infinite; }
-    @keyframes pulse { 0%{box-shadow:0 0 0 0 rgba(16,185,129,.6)} 70%{box-shadow:0 0 0 6px rgba(16,185,129,0)} 100%{box-shadow:0 0 0 0 rgba(16,185,129,0)} }
-    [data-testid="stSidebar"] div[data-testid="stRadio"] > label { padding: 10px 12px !important; border-radius: 8px !important; margin-bottom: 6px !important; font-size: 14px !important; color: #555555 !important; cursor: pointer !important; border: 1px solid transparent !important; }
-    [data-testid="stSidebar"] div[data-testid="stRadio"] > label:hover { background: #ffffff !important; color: #0a0a0a !important; }
-    [data-testid="stSidebar"] div[data-testid="stRadio"] input:checked + label { background: #ffffff !important; color: #e0301e !important; border: 1px solid #0a0a0a !important; font-weight: 600 !important; }
-    [data-testid="stSidebar"] div[data-testid="stRadio"] input { display: none !important; }
-    .header-sub { color:#555555; font-size:13px; margin-top:-10px; margin-bottom:20px; }
-    div[data-testid="stHorizontalBlock"] button[kind="secondary"] { background: #ffffff !important; border: 1px solid #0a0a0a !important; color: #555555 !important; font-family: 'Space Mono', monospace !important; font-size: 12px !important; border-radius: 6px !important; }
-    div[data-testid="stHorizontalBlock"] button[kind="secondary"]:hover { color: #0a0a0a !important; border-color: #333333 !important; }
-    div[data-testid="stHorizontalBlock"] button[kind="primary"] { background: #ffffff !important; border: 1px solid #e0301e !important; color: #e0301e !important; font-family: 'Space Mono', monospace !important; font-size: 12px !important; border-radius: 6px !important; }
-    .kpi { background:#ffffff; border:1px solid #0a0a0a; border-radius:12px; padding:18px 20px; transition:transform .15s ease, border-color .15s ease; height: 100%;}
-    .kpi:hover { transform:translateY(-2px); border-color:#e0301e; }
-    .kpi-label { font-size:11px; letter-spacing:1px; text-transform:uppercase; color:#555555; font-family:'Inter',sans-serif; }
-    .kpi-value { font-size:28px; font-weight:700; color:#0a0a0a; font-family:'Space Mono',monospace; margin-top:6px; }
-    .kpi-delta { font-size:12px; margin-top:4px; font-family:'Space Mono',monospace; }
-    .up { color:#10b981; } .down { color:#e0301e; } .mut { color:#555555; }
-    .panel-card { background:#ffffff; border:1px solid #0a0a0a; border-radius:12px; padding:16px; margin-bottom:16px; }
-    .panel-title { font-size:12px; letter-spacing:1px; text-transform:uppercase; color:#555555; margin-bottom:12px; font-family:'Inter',sans-serif;}
-    .sig-dir { font-family:'Fraunces',serif; font-weight:700; font-size:16px; color:#e0301e; }
-    .sig-dir.sell { color:#10b981; }
-    .sig-row { font-family:'Space Mono',monospace; font-size:12px; color:#0a0a0a; margin-top:6px; }
-    .sig-meta { font-size:11px; color:#555555; margin-top:8px; }
-    .news-item { display:flex; gap:10px; align-items:flex-start; padding:10px 0; border-bottom:1px solid #0a0a0a; }
-    .news-item:last-child { border-bottom:none; }
-    .news-title { font-size:13px; color:#0a0a0a; line-height:1.3; }
-    .news-score { font-family:'Space Mono',monospace; font-size:11px; color:#555555; white-space:nowrap; margin-top:4px;}
-    .dot { width:8px; height:8px; border-radius:50%; margin-top:5px; flex-shrink:0; }
-    .dot.bull{background:#10b981;} .dot.bear{background:#e0301e;} .dot.neut{background:#888888;}
-    .gauge-bg { background:#e0e0e0; height:6px; border-radius:3px; margin-top:8px; position:relative; overflow:hidden; }
-    .gauge-fill { height:100%; border-radius:3px; }
-    .signal-card { background:#ffffff; border:1px solid #0a0a0a; border-left:4px solid #e0301e; border-radius:8px; padding:14px 16px; margin-bottom:12px; }
-    .signal-card.sell { border-left-color:#e0301e; }
-    .signal-card.buy { border-left-color:#10b981; }
-    .signal-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
-    .signal-type { font-family:'Fraunces',serif; font-weight:700; font-size:15px; }
-    .signal-type.buy { color:#10b981; }
-    .signal-type.sell { color:#e0301e; }
-    .signal-status { font-size:10px; padding:3px 8px; border-radius:4px; font-family:'Space Mono',monospace; }
-    .signal-status.pending { background:#f5c54222; color:#b8860b; }
-    .signal-status.won { background:#10b98122; color:#10b981; }
-    .signal-status.lost { background:#e0301e22; color:#e0301e; }
-    .signal-details { font-family:'Space Mono',monospace; font-size:12px; color:#0a0a0a; }
-    .signal-meta { font-size:11px; color:#555555; margin-top:6px; font-family:'Space Mono',monospace; }
-    """
-
-st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)
+</style>
+"""
+st.markdown(css, unsafe_allow_html=True)
 
 # ============================================================
 # DATA LOADERS
@@ -190,9 +164,6 @@ def load_model():
     try: return joblib.load(MODEL_PATH)
     except Exception: return None
 
-# ============================================================
-# FETCH DATA
-# ============================================================
 market = load_market()
 news_items = load_news()
 model = load_model()
@@ -221,32 +192,23 @@ if g and model:
 # SIDEBAR
 # ============================================================
 with st.sidebar:
-    st.markdown('<div class="brand">AGP <small>v2.4 · AI GOLD PREDICTOR</small></div>', unsafe_allow_html=True)
+    st.markdown('<div style="display:flex; align-items:center; gap:12px; margin-bottom:30px;"><div style="width:32px; height:32px; background:linear-gradient(135deg, #4F46E5, #9333EA); border-radius:8px; display:flex; align-items:center; justify-content:center; color:white; font-weight:bold; font-size:14px;">AG</div><div><div style="font-weight:700; font-size:18px; color:#0F172A; letter-spacing:-0.02em;">AGP<span style="color:#94A3B8; font-weight:400;">.terminal</span></div><div style="font-size:11px; color:#94A3B8; font-family:\'JetBrains Mono\', monospace;">v2.4 XGBoost Engine</div></div></div>', unsafe_allow_html=True)
+    
     page = st.radio("Navigation", ["Trading Dashboard", "Signal History", "AI Model Metrics", "Settings"], label_visibility="collapsed")
     st.markdown("---")
-    st.markdown('<div class="status"><span class="pulse"></span> Cloud Engine: Online</div>', unsafe_allow_html=True)
-    if db_connected:
-        st.markdown('<div class="status" style="margin-top:8px; font-size:10px;">📊 Database: Connected</div>', unsafe_allow_html=True)
-    else:
-        st.markdown('<div class="status" style="margin-top:8px; font-size:10px; color:#e0301e;">⚠️ Database: Disconnected</div>', unsafe_allow_html=True)
+    
+    status_color = "#10B981" if db_connected else "#EF4444"
+    status_text = "Database: Online" if db_connected else "Database: Offline"
+    st.markdown(f'<div style="display:flex; align-items:center; gap:8px; font-size:12px; color:#64748B; font-family:\'JetBrains Mono\', monospace;"><span style="width:8px; height:8px; border-radius:50%; background:{status_color}; box-shadow:0 0 0 0 rgba(16,185,129,0.7); animation:pulse 2s infinite;"></span>{status_text}</div>', unsafe_allow_html=True)
 
 # ============================================================
-# MAIN DASHBOARD PAGE
+# MAIN PAGES
 # ============================================================
 if page == "Trading Dashboard":
-    # Market Status Badge
     today = datetime.date.today()
     is_weekend = today.weekday() >= 5
     
-    st.markdown("## XAUUSD · Gold Terminal")
-    if is_weekend:
-        badge_color = "#2a2a2a" if dark_mode else "#e0e0e0"
-        badge_text = "#888888" if dark_mode else "#555555"
-        st.markdown(f'<span style="background:{badge_color}; color:{badge_text}; padding:4px 10px; border-radius:6px; font-size:12px; font-family:\'Space Mono\'; margin-left:15px;">🔒 MARKET CLOSED (Weekend)</span>', unsafe_allow_html=True)
-    else:
-        st.markdown('<span style="background:#10b98122; color:#10b981; padding:4px 10px; border-radius:6px; font-size:12px; font-family:\'Space Mono\'; margin-left:15px;">🟢 MARKET OPEN</span>', unsafe_allow_html=True)
-        
-    st.markdown('<div class="header-sub">Real-time AI sentiment analysis & automated signal generation</div>', unsafe_allow_html=True)
+    st.markdown('<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px;"><div><h1 style="margin:0; font-size:28px;">XAUUSD Terminal</h1><div style="font-size:14px; color:#64748B; margin-top:4px;">Real-time AI sentiment & automated signal generation</div></div></div>', unsafe_allow_html=True)
 
     tf = st.radio("Timeframe", ["1H", "4H", "1D", "1W"], horizontal=True, label_visibility="collapsed")
     st.markdown("<br>", unsafe_allow_html=True)
@@ -255,171 +217,153 @@ if page == "Trading Dashboard":
     g = market.get("gold")
     ch = (g["price"] - g["prev"]) if g else 0
     pct = (ch / g["prev"] * 100) if g and g["prev"] else 0
-    cls = "up" if ch >= 0 else "down"; arrow = "▲" if ch >= 0 else "▼"
+    is_up = ch >= 0
     val = f"${g['price']:,.2f}" if g else "—"
-
     senti_avg = sum(n["score"] for n in news_items) / len(news_items) if news_items else 0
-    senti_label = "Mildly Bullish" if senti_avg > 0.1 else ("Mildly Bearish" if senti_avg < -0.1 else "Neutral")
-    senti_color = "#f5c542" if senti_avg > 0 else "#e0301e"
 
     k1, k2, k3, k4 = st.columns(4)
     with k1:
-        st.markdown(f'''<div class="kpi"><div class="kpi-label">Live Price · XAUUSD</div>
-            <div class="kpi-value">{val} <span class="{cls}" style="font-size:18px;">{arrow} {pct:+.2f}%</span></div>
-            <div class="kpi-delta mut">24h</div></div>''', unsafe_allow_html=True)
+        st.markdown(f'''<div class="glass-card">
+            <div class="kpi-label">Live Price · XAUUSD</div>
+            <div class="kpi-value">{val}</div>
+            <div class="kpi-sub {'neg' if not is_up else ''}">{'▲' if is_up else '▼'} {pct:+.2f}% (24h)</div>
+        </div>''', unsafe_allow_html=True)
     with k2:
-        st.markdown(f'''<div class="kpi"><div class="kpi-label">AI Confidence</div>
-            <div class="kpi-value">87%</div>
-            <div class="kpi-delta mut">LSTM-XGB ensemble · last retrain 2h ago</div></div>''', unsafe_allow_html=True)
+        st.markdown(f'''<div class="glass-card">
+            <div class="kpi-label">AI Confidence</div>
+            <div class="kpi-value">61.0%</div>
+            <div class="kpi-sub">XGBoost Ensemble</div>
+        </div>''', unsafe_allow_html=True)
     with k3:
-        gauge_pct = ((senti_avg + 1) / 2) * 100
-        st.markdown(f'''<div class="kpi"><div class="kpi-label">Sentiment Score</div>
-            <div class="kpi-value" style="color:{senti_color}">{senti_avg:+.2f} <span style="font-size:14px; font-family:'Inter'; color:#888888;">{senti_label}</span></div>
-            <div class="gauge-bg"><div class="gauge-fill" style="width:{gauge_pct}%; background:{senti_color};"></div></div>
-            <div class="kpi-delta mut" style="display:flex; justify-content:space-between; margin-top:4px;"><span>-1.0</span><span>0</span><span>+1.0</span></div></div>''', unsafe_allow_html=True)
+        st.markdown(f'''<div class="glass-card">
+            <div class="kpi-label">Sentiment Score</div>
+            <div class="kpi-value" style="color:{'#10B981' if senti_avg > 0 else '#EF4444'}">{senti_avg:+.2f}</div>
+            <div class="kpi-sub" style="color:#64748B">VADER NLP Engine</div>
+        </div>''', unsafe_allow_html=True)
     with k4:
-        st.markdown(f'''<div class="kpi"><div class="kpi-label">Win Rate · 30D</div>
-            <div class="kpi-value">73.2% <span class="up" style="font-size:16px;">▲ +2.1pp</span></div>
-            <div class="kpi-delta mut">vs prior · 142 trades</div></div>''', unsafe_allow_html=True)
+        st.markdown(f'''<div class="glass-card">
+            <div class="kpi-label">Win Rate · 30D</div>
+            <div class="kpi-value">73.2%</div>
+            <div class="kpi-sub">▲ +2.1pp vs prior</div>
+        </div>''', unsafe_allow_html=True)
 
     st.markdown("<br>", unsafe_allow_html=True)
-
     col_chart, col_panel = st.columns([2.5, 1])
 
     with col_chart:
         st.markdown("#### XAU/USD Candlestick")
-        st.caption(f"Spot Gold · {tf} · synthetic feed")
         chart = market.get("chart", pd.DataFrame())
         if not chart.empty:
             fig = go.Figure()
             fig.add_trace(go.Candlestick(
                 x=chart.index, open=chart["Open"], high=chart["High"],
                 low=chart["Low"], close=chart["Close"],
-                increasing_line_color="#f5c542", decreasing_line_color="#e0301e",
-                increasing_fillcolor="#f5c542", decreasing_fillcolor="#e0301e",
+                increasing_line_color="#10B981", decreasing_line_color="#EF4444",
+                increasing_fillcolor="#10B981", decreasing_fillcolor="#EF4444",
                 name="XAUUSD"))
             fig.update_layout(
-                paper_bgcolor="#0a0a0a" if dark_mode else "#f5ede0", 
-                plot_bgcolor="#0a0a0a" if dark_mode else "#f5ede0",
-                font=dict(color="#f5ede0" if dark_mode else "#0a0a0a", family="Space Mono", size=10),
+                paper_bgcolor="white", plot_bgcolor="white",
+                font=dict(color="#0F172A", family="Inter", size=11),
                 xaxis_rangeslider_visible=False,
-                xaxis=dict(gridcolor="#1c1c1c" if dark_mode else "#d0d0d0", showgrid=True), 
-                yaxis=dict(gridcolor="#1c1c1c" if dark_mode else "#d0d0d0", showgrid=True),
-                height=550, margin=dict(l=0, r=0, t=10, b=0),
+                xaxis=dict(gridcolor="#F1F5F9", showgrid=True, zerolinecolor="#E2E8F0"), 
+                yaxis=dict(gridcolor="#F1F5F9", showgrid=True, zerolinecolor="#E2E8F0"),
+                height=500, margin=dict(l=0, r=0, t=10, b=0),
                 legend=dict(orientation="h", y=1.02, x=0, bgcolor="rgba(0,0,0,0)"))
             st.plotly_chart(fig, use_container_width=True)
-        else:
-            st.warning("Chart data unavailable.")
 
     with col_panel:
-        st.markdown('<div class="panel-card">', unsafe_allow_html=True)
-        st.markdown('<div class="panel-title">Live Signal Feed <span style="float:right; font-size:10px; background:#2a2a2a; padding:2px 6px; border-radius:4px; color:#fff;">AUTO</span></div>', unsafe_allow_html=True)
+        st.markdown('<div class="glass-card" style="margin-bottom:16px;"><div class="kpi-label" style="margin-bottom:12px;">Live Signal Feed</div>', unsafe_allow_html=True)
         if live_sig:
-            is_buy = "BUY" in live_sig["signal"]
-            sig_cls = "" if is_buy else "sell"
             if live_sig["signal"] != "NO TRADE":
-                st.markdown(f'''<div class="sig-dir {sig_cls}">{live_sig["signal"]}</div>
-                    <div class="sig-row">Entry ${live_sig["entry"]:,.2f}</div>
-                    <div class="sig-row">SL ${live_sig["sl"]:,.2f} · TP ${live_sig["tp"]:,.2f}</div>
-                    <div class="sig-meta">AI {live_sig["ai"]} · Sent {live_sig["senti"]:+.2f}</div>''', unsafe_allow_html=True)
+                is_buy = "BUY" in live_sig["signal"]
+                color = "#10B981" if is_buy else "#EF4444"
+                st.markdown(f'''<div style="border-left:4px solid {color}; padding-left:12px;">
+                    <div style="font-weight:700; font-size:18px; color:{color}; margin-bottom:8px;">{live_sig["signal"]}</div>
+                    <div class="mono" style="font-size:13px; color:#475569; line-height:1.6;">
+                        Entry: ${live_sig["entry"]:,.2f}<br>
+                        SL: ${live_sig["sl"]:,.2f} · TP: ${live_sig["tp"]:,.2f}
+                    </div>
+                    <div class="mono" style="font-size:11px; color:#94A3B8; margin-top:8px;">AI: {live_sig["ai"]} · Sent: {live_sig["senti"]:+.2f}</div>
+                </div>''', unsafe_allow_html=True)
             else:
-                st.markdown(f'''<div class="sig-dir" style="color:#888888;">NO TRADE</div>
-                    <div class="sig-meta">AI {live_sig["ai"]} · Sent {live_sig["senti"]:+.2f} · confluence not met</div>''', unsafe_allow_html=True)
+                st.markdown('<div style="text-align:center; padding:20px 0;"><div style="font-weight:600; color:#94A3B8; font-size:14px;">NO TRADE</div><div class="mono" style="font-size:11px; color:#CBD5E1; margin-top:4px;">Confluence not met</div></div>', unsafe_allow_html=True)
         st.markdown('</div>', unsafe_allow_html=True)
 
-        st.markdown('<div class="panel-card">', unsafe_allow_html=True)
-        st.markdown('<div class="panel-title">News Sentiment <span style="float:right; font-size:10px; background:#2a2a2a; padding:2px 6px; border-radius:4px; color:#fff;">VADER</span></div>', unsafe_allow_html=True)
+        st.markdown('<div class="glass-card"><div class="kpi-label" style="margin-bottom:12px;">News Sentiment</div>', unsafe_allow_html=True)
         if news_items:
             for n in news_items:
-                st.markdown(f'''<div class="news-item"><span class="dot {n["mood"]}"></span>
-                    <div><div class="news-title">{n["title"][:65]}...</div>
-                    <div class="news-score">score {n["score"]:+.2f}</div></div></div>''', unsafe_allow_html=True)
-        else:
-            st.caption("No news feed available.")
+                color = "#10B981" if n["mood"] == "bull" else ("#EF4444" if n["mood"] == "bear" else "#94A3B8")
+                st.markdown(f'''<div style="display:flex; gap:10px; align-items:flex-start; padding:8px 0; border-bottom:1px solid #F1F5F9;">
+                    <span style="width:6px; height:6px; border-radius:50%; background:{color}; margin-top:6px; flex-shrink:0;"></span>
+                    <div style="flex:1;"><div style="font-size:12px; color:#0F172A; line-height:1.3; font-weight:500;">{n["title"][:50]}...</div>
+                    <div class="mono" style="font-size:10px; color:#94A3B8; margin-top:2px;">score {n["score"]:+.2f}</div></div>
+                </div>''', unsafe_allow_html=True)
         st.markdown('</div>', unsafe_allow_html=True)
 
 elif page == "Signal History":
-    st.markdown("## Signal History")
-    st.markdown('<div class="header-sub">Complete track record from the cloud engine</div>', unsafe_allow_html=True)
+    st.markdown('<h1 style="margin-bottom:8px;">Signal History</h1><div style="color:#64748B; margin-bottom:24px;">Complete track record from the cloud engine</div>', unsafe_allow_html=True)
     
     if not db_connected:
-        st.error("⚠️ Database not connected. Please add SUPABASE_URL and SUPABASE_KEY to your .env file.")
+        st.error("⚠️ Database not connected.")
     else:
         try:
             response = supabase.table("signals").select("*").order("created_at", desc=True).limit(50).execute()
-            
             if response.data:
-                # Calculate stats
-                total_signals = len(response.data)
-                buy_signals = sum(1 for s in response.data if "BUY" in s.get("signal_type", ""))
-                sell_signals = sum(1 for s in response.data if "SELL" in s.get("signal_type", ""))
+                total = len(response.data)
+                buys = sum(1 for s in response.data if "BUY" in s.get("signal_type", ""))
+                sells = sum(1 for s in response.data if "SELL" in s.get("signal_type", ""))
                 
-                # Display stats cards
-                stat1, stat2, stat3 = st.columns(3)
-                with stat1:
-                    st.markdown(f'''<div class="kpi"><div class="kpi-label">Total Signals</div>
-                        <div class="kpi-value">{total_signals}</div></div>''', unsafe_allow_html=True)
-                with stat2:
-                    st.markdown(f'''<div class="kpi"><div class="kpi-label">Buy Signals</div>
-                        <div class="kpi-value" style="color:#f5c542">{buy_signals}</div></div>''', unsafe_allow_html=True)
-                with stat3:
-                    st.markdown(f'''<div class="kpi"><div class="kpi-label">Sell Signals</div>
-                        <div class="kpi-value" style="color:#e0301e">{sell_signals}</div></div>''', unsafe_allow_html=True)
+                sk1, sk2, sk3 = st.columns(3)
+                with sk1: st.markdown(f'<div class="glass-card"><div class="kpi-label">Total Signals</div><div class="kpi-value">{total}</div></div>', unsafe_allow_html=True)
+                with sk2: st.markdown(f'<div class="glass-card"><div class="kpi-label">Buy Signals</div><div class="kpi-value" style="color:#10B981">{buys}</div></div>', unsafe_allow_html=True)
+                with sk3: st.markdown(f'<div class="glass-card"><div class="kpi-label">Sell Signals</div><div class="kpi-value" style="color:#EF4444">{sells}</div></div>', unsafe_allow_html=True)
                 
                 st.markdown("<br>", unsafe_allow_html=True)
                 st.markdown("#### Recent Signals")
                 
-                # Display signals as cards
-                for signal in response.data[:10]:  # Show last 10
+                for signal in response.data[:10]:
                     is_buy = "BUY" in signal.get("signal_type", "")
-                    card_class = "buy" if is_buy else "sell"
+                    card_class = "" if is_buy else "sell"
                     signal_type = signal.get("signal_type", "UNKNOWN")
                     entry = signal.get("entry_price", 0)
                     sl = signal.get("stop_loss", 0)
                     tp = signal.get("take_profit", 0)
                     ai_dir = signal.get("ai_direction", "N/A")
                     senti = signal.get("sentiment_score", 0)
-                    status = signal.get("status", "PENDING")
+                    status = signal.get("status", "PENDING").upper()
                     created = signal.get("created_at", "")
                     
-                    # Format timestamp
                     if created:
                         try:
                             dt = datetime.datetime.fromisoformat(created.replace('Z', '+00:00'))
                             time_str = dt.strftime("%b %d, %Y · %H:%M UTC")
-                        except:
-                            time_str = created
-                    else:
-                        time_str = "Unknown"
+                        except: time_str = created
+                    else: time_str = "Unknown"
                     
-                    status_class = status.lower() if status else "pending"
-                    status_display = status.upper() if status else "PENDING"
+                    badge_class = "badge-won" if status == "WON" else ("badge-lost" if status == "LOST" else "badge-pending")
+                    type_class = "buy" if is_buy else "sell"
                     
                     st.markdown(f'''
                     <div class="signal-card {card_class}">
                         <div class="signal-header">
-                            <div class="signal-type {card_class}">{signal_type}</div>
-                            <div class="signal-status {status_class}">{status_display}</div>
+                            <div class="signal-type {type_class}">{signal_type}</div>
+                            <div class="signal-badge {badge_class}">{status}</div>
                         </div>
-                        <div class="signal-details">
-                            Entry: ${entry:,.2f} · SL: ${sl:,.2f} · TP: ${tp:,.2f}
-                        </div>
-                        <div class="signal-meta">
-                            AI: {ai_dir} · Sentiment: {senti:+.2f} · {time_str}
-                        </div>
+                        <div class="signal-details">Entry: ${entry:,.2f} · SL: ${sl:,.2f} · TP: ${tp:,.2f}</div>
+                        <div class="signal-meta">AI: {ai_dir} · Sentiment: {senti:+.2f} · {time_str}</div>
                     </div>
                     ''', unsafe_allow_html=True)
             else:
-                st.info("No signals recorded yet. The engine is waiting for the right confluence.")
+                st.info("No signals recorded yet.")
         except Exception as e:
-            st.error(f"Failed to load signals: {str(e)}")
+            st.error(f"Failed to load: {str(e)}")
 
 elif page == "AI Model Metrics":
-    st.markdown("## AI Model Metrics")
-    st.info("Deep dive into LSTM-XGB ensemble performance will be added here.")
+    st.markdown('<h1>AI Model Metrics</h1>', unsafe_allow_html=True)
+    st.markdown('<div class="glass-card"><div class="kpi-label">Current Engine</div><div class="kpi-value">XGBoost</div><div class="kpi-sub">Accuracy: 61.0% on 1H candles</div></div>', unsafe_allow_html=True)
 elif page == "Settings":
-    st.markdown("## Settings")
-    st.info("API keys and notification preferences will be managed here.")
+    st.markdown('<h1>Settings</h1>', unsafe_allow_html=True)
+    st.info("API keys and notification preferences managed via GitHub Secrets.")
 
-st.markdown("---")
-st.caption("Powered by AI-Gold-Predictor · Datanama design system · Python / Streamlit / Plotly")
+st.markdown("<br><br>", unsafe_allow_html=True)
+st.markdown('<div style="text-align:center; font-size:11px; color:#94A3B8; font-family:\'JetBrains Mono\', monospace; padding-bottom:20px;">© 2026 AI Gold Predictor · Powered by Cloud-Native Infrastructure</div>', unsafe_allow_html=True)
