@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AI Gold Predictor | Institutional-Grade Signals</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <script>
         tailwind.config = {
             theme: {
@@ -15,100 +15,158 @@
                         mono: ['JetBrains Mono', 'monospace'],
                     },
                     colors: {
-                        background: '#030712',
-                        surface: '#0B0F19',
-                        border: '#1F2937',
-                        primary: '#10B981', // Emerald green for finance
-                        accent: '#3B82F6', // Tech blue
+                        primary: '#4F46E5', // Indigo
+                        accent: '#10B981',  // Emerald
                     }
                 }
             }
         }
     </script>
     <style>
-        body { background-color: #030712; color: #F9FAFB; }
-        .grid-bg {
-            background-image: linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-            background-size: 40px 40px;
+        body { 
+            background-color: #F8FAFC; 
+            color: #0F172A; 
+            overflow-x: hidden;
         }
-        .glow-text {
-            background: linear-gradient(to right, #ffffff, #9CA3AF);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
+        
+        /* Animated Mesh Gradient Background */
+        .mesh-bg {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            z-index: -1;
+            background: 
+                radial-gradient(circle at 15% 50%, rgba(79, 70, 229, 0.15), transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(16, 185, 129, 0.15), transparent 25%),
+                radial-gradient(circle at 50% 80%, rgba(236, 72, 153, 0.1), transparent 25%);
+            animation: meshMove 20s ease-in-out infinite alternate;
         }
+        @keyframes meshMove {
+            0% { transform: scale(1) rotate(0deg); }
+            100% { transform: scale(1.1) rotate(2deg); }
+        }
+
+        /* Glassmorphism Classes */
         .glass {
-            background: rgba(11, 15, 25, 0.7);
-            backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.05);
+            background: rgba(255, 255, 255, 0.65);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
         }
+        .glass-dark {
+            background: rgba(15, 23, 42, 0.9);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* Modern Animations */
+        .float { animation: float 6s ease-in-out infinite; }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .pulse-dot { animation: pulseDot 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+        @keyframes pulseDot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: .5; transform: scale(1.5); }
+        }
+
+        .shine-btn {
+            position: relative;
+            overflow: hidden;
+        }
+        .shine-btn::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+            transition: 0.5s;
+        }
+        .shine-btn:hover::before { left: 100%; }
+
+        /* Terminal Typing Cursor */
+        .cursor::after {
+            content: '▋';
+            animation: blink 1s step-end infinite;
+            color: #10B981;
+            margin-left: 2px;
+        }
+        @keyframes blink { 50% { opacity: 0; } }
     </style>
 </head>
 <body class="font-sans antialiased selection:bg-primary/20 selection:text-primary">
 
-    <!-- BACKGROUND GRID -->
-    <div class="fixed inset-0 grid-bg pointer-events-none z-0"></div>
-    <div class="fixed top-0 left-1/2 -translate-x-1/2 w-[800px] h-[500px] bg-primary/10 blur-[120px] rounded-full pointer-events-none z-0"></div>
+    <!-- ANIMATED BACKGROUND -->
+    <div class="mesh-bg"></div>
 
     <!-- NAVIGATION -->
-    <nav class="fixed w-full z-50 top-0 border-b border-white/5 bg-background/80 backdrop-blur-md">
-        <div class="max-w-7xl mx-auto px-6 h-16 flex justify-between items-center">
+    <nav class="fixed w-full z-50 top-0 px-4 py-4">
+        <div class="max-w-6xl mx-auto glass rounded-2xl px-6 py-3 flex justify-between items-center">
             <div class="flex items-center gap-2">
-                <div class="w-6 h-6 bg-primary rounded-sm"></div>
-                <span class="font-semibold tracking-tight text-lg">AGP<span class="text-gray-500 font-normal">.terminal</span></span>
+                <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-primary to-purple-600 flex items-center justify-center text-white font-bold text-sm">AG</div>
+                <span class="font-bold text-lg tracking-tight text-slate-900">AGP<span class="text-slate-400 font-normal">.terminal</span></span>
             </div>
             <div class="flex items-center gap-4">
-                <a href="#features" class="text-sm text-gray-400 hover:text-white transition-colors">Features</a>
-                <a href="#how-it-works" class="text-sm text-gray-400 hover:text-white transition-colors">Engine</a>
-                <a href="https://ai-gold-predictor.streamlit.app/" target="_blank" class="bg-white text-black text-sm font-medium px-4 py-2 rounded-md hover:bg-gray-200 transition-colors">
-                    Launch App
+                <a href="#features" class="text-sm font-medium text-slate-600 hover:text-primary transition-colors hidden sm:block">Features</a>
+                <a href="#how-it-works" class="text-sm font-medium text-slate-600 hover:text-primary transition-colors hidden sm:block">Engine</a>
+                <a href="https://ai-gold-predictor.streamlit.app/" target="_blank" class="bg-slate-900 text-white text-sm font-medium px-5 py-2.5 rounded-xl hover:bg-slate-800 transition-all shine-btn shadow-lg shadow-slate-900/20">
+                    Launch App →
                 </a>
             </div>
         </div>
     </nav>
 
     <!-- HERO SECTION -->
-    <section class="relative z-10 pt-40 pb-24 px-6 max-w-5xl mx-auto text-center">
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-white/10 bg-white/5 text-xs font-mono text-gray-400 mb-8">
-            <span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
-            v2.4 Engine Live
+    <section class="relative z-10 pt-40 pb-24 px-6 max-w-6xl mx-auto text-center">
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full glass text-xs font-mono font-medium text-slate-600 mb-8 float">
+            <span class="w-2 h-2 rounded-full bg-accent pulse-dot"></span>
+            v2.4 XGBoost Engine Live
         </div>
         
-        <h1 class="text-5xl md:text-7xl font-bold tracking-tight mb-6 leading-[1.1]">
+        <h1 class="text-5xl md:text-7xl font-extrabold tracking-tight mb-6 leading-[1.1] text-slate-900">
             Predict Gold Markets <br>
-            <span class="glow-text">with Machine Learning.</span>
+            <span class="bg-clip-text text-transparent bg-gradient-to-r from-primary via-purple-600 to-pink-500">with Machine Learning.</span>
         </h1>
         
-        <p class="text-lg text-gray-400 max-w-2xl mx-auto mb-10 leading-relaxed">
+        <p class="text-lg md:text-xl text-slate-600 max-w-2xl mx-auto mb-12 leading-relaxed">
             An automated, cloud-native trading engine that combines NLP sentiment analysis, technical indicators, and XGBoost to deliver high-probability XAUUSD signals.
         </p>
         
-        <div class="flex flex-col sm:flex-row gap-4 justify-center items-center">
-            <a href="https://ai-gold-predictor.streamlit.app/" target="_blank" class="w-full sm:w-auto bg-primary text-black font-medium px-6 py-3 rounded-md hover:bg-emerald-400 transition-colors flex items-center justify-center gap-2">
+        <div class="flex flex-col sm:flex-row gap-4 justify-center items-center mb-20">
+            <a href="https://ai-gold-predictor.streamlit.app/" target="_blank" class="w-full sm:w-auto bg-slate-900 text-white font-medium px-8 py-4 rounded-xl hover:bg-slate-800 transition-all shine-btn shadow-xl shadow-slate-900/20 flex items-center justify-center gap-2 text-lg">
                 Open Live Terminal
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
             </a>
-            <a href="#how-it-works" class="w-full sm:w-auto border border-white/10 bg-white/5 text-white font-medium px-6 py-3 rounded-md hover:bg-white/10 transition-colors">
+            <a href="#how-it-works" class="w-full sm:w-auto glass text-slate-700 font-medium px-8 py-4 rounded-xl hover:bg-white/80 transition-all text-lg">
                 View Documentation
             </a>
         </div>
 
-        <!-- MOCK TERMINAL WINDOW -->
-        <div class="mt-20 rounded-xl border border-white/10 bg-surface overflow-hidden shadow-2xl text-left">
-            <div class="bg-black/40 px-4 py-3 border-b border-white/5 flex items-center gap-2">
-                <div class="w-3 h-3 rounded-full bg-red-500/20 border border-red-500/50"></div>
-                <div class="w-3 h-3 rounded-full bg-yellow-500/20 border border-yellow-500/50"></div>
-                <div class="w-3 h-3 rounded-full bg-green-500/20 border border-green-500/50"></div>
-                <div class="ml-4 text-xs font-mono text-gray-500">signal_engine.py — running</div>
+        <!-- GLASS MOCK TERMINAL -->
+        <div class="max-w-3xl mx-auto rounded-2xl glass-dark overflow-hidden shadow-2xl shadow-slate-900/20 text-left float" style="animation-delay: 1s;">
+            <div class="bg-slate-900/50 px-4 py-3 border-b border-white/5 flex items-center gap-2">
+                <div class="w-3 h-3 rounded-full bg-red-400/80"></div>
+                <div class="w-3 h-3 rounded-full bg-yellow-400/80"></div>
+                <div class="w-3 h-3 rounded-full bg-green-400/80"></div>
+                <div class="ml-4 text-xs font-mono text-slate-400">signal_engine.py — running</div>
             </div>
-            <div class="p-6 font-mono text-sm space-y-2">
-                <div class="text-gray-500">$ python signal_generator.py</div>
-                <div class="text-gray-300">📡 Fetching live market data... <span class="text-primary">OK</span></div>
-                <div class="text-gray-300">🧠 Consulting XGBoost Brain... <span class="text-primary">OK</span></div>
-                <div class="text-gray-300">📰 Analyzing NLP Sentiment... <span class="text-primary">Score: 0.45 (Bullish)</span></div>
-                <div class="mt-4 p-3 rounded bg-primary/10 border border-primary/20 text-primary">
-                    🚨 SIGNAL GENERATED: BUY / LONG @ $3783.30
+            <div class="p-6 md:p-8 font-mono text-sm space-y-3">
+                <div class="text-slate-400">$ python signal_generator.py</div>
+                <div class="text-slate-300 flex items-center gap-2">
+                    <span class="text-accent">✓</span> Fetching live market data... <span class="text-accent">OK (42ms)</span>
                 </div>
+                <div class="text-slate-300 flex items-center gap-2">
+                    <span class="text-accent">✓</span> Consulting XGBoost Brain... <span class="text-accent">OK</span>
+                </div>
+                <div class="text-slate-300 flex items-center gap-2">
+                    <span class="text-accent">✓</span> Analyzing NLP Sentiment... <span class="text-primary">Score: 0.45 (Bullish)</span>
+                </div>
+                <div class="mt-6 p-4 rounded-xl bg-accent/10 border border-accent/20 text-accent font-semibold flex items-center gap-3">
+                    <span class="text-xl">🚨</span> SIGNAL GENERATED: BUY / LONG @ $3783.30
+                </div>
+                <div class="text-slate-500 cursor pt-2">$ <span class="text-slate-400">waiting for next cycle...</span></div>
             </div>
         </div>
     </section>
@@ -116,73 +174,73 @@
     <!-- BENTO GRID STATS -->
     <section id="features" class="relative z-10 py-24 px-6 max-w-6xl mx-auto">
         <div class="text-center mb-16">
-            <h2 class="text-3xl font-bold tracking-tight mb-4">Engineered for Precision</h2>
-            <p class="text-gray-400">Built with institutional-grade tools, accessible to everyone.</p>
+            <h2 class="text-3xl md:text-4xl font-bold tracking-tight mb-4 text-slate-900">Engineered for Precision</h2>
+            <p class="text-slate-600 text-lg">Built with institutional-grade tools, accessible to everyone.</p>
         </div>
         
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
             <!-- Large Card -->
-            <div class="md:col-span-2 glass rounded-2xl p-8 hover:border-white/10 transition-colors">
-                <div class="text-xs font-mono text-gray-500 uppercase tracking-wider mb-2">Model Performance</div>
-                <div class="text-5xl font-bold text-white mb-2">61.0% <span class="text-primary text-2xl">▲</span></div>
-                <p class="text-gray-400 text-sm max-w-md">Current XGBoost accuracy on 1-hour XAUUSD candles. Trained on 2 years of historical data with RSI, MACD, and Bollinger Bands.</p>
+            <div class="md:col-span-2 glass rounded-3xl p-8 hover:-translate-y-2 transition-transform duration-300">
+                <div class="text-xs font-mono font-semibold text-primary uppercase tracking-wider mb-3">Model Performance</div>
+                <div class="text-5xl font-extrabold text-slate-900 mb-3">61.0% <span class="text-accent text-2xl font-bold">▲</span></div>
+                <p class="text-slate-600 text-sm max-w-md">Current XGBoost accuracy on 1-hour XAUUSD candles. Trained on 2 years of historical data with RSI, MACD, and Bollinger Bands.</p>
             </div>
             
             <!-- Small Card 1 -->
-            <div class="glass rounded-2xl p-8 hover:border-white/10 transition-colors">
-                <div class="text-xs font-mono text-gray-500 uppercase tracking-wider mb-2">Latency</div>
-                <div class="text-3xl font-bold text-white mb-2">&lt; 5s</div>
-                <p class="text-gray-400 text-sm">Cloud execution time from data fetch to signal generation via GitHub Actions.</p>
+            <div class="glass rounded-3xl p-8 hover:-translate-y-2 transition-transform duration-300">
+                <div class="text-xs font-mono font-semibold text-primary uppercase tracking-wider mb-3">Cloud Latency</div>
+                <div class="text-4xl font-extrabold text-slate-900 mb-3">&lt; 5s</div>
+                <p class="text-slate-600 text-sm">Execution time from data fetch to signal generation via GitHub Actions.</p>
             </div>
 
             <!-- Small Card 2 -->
-            <div class="glass rounded-2xl p-8 hover:border-white/10 transition-colors">
-                <div class="text-xs font-mono text-gray-500 uppercase tracking-wider mb-2">Sentiment Engine</div>
-                <div class="text-3xl font-bold text-white mb-2">VADER NLP</div>
-                <p class="text-gray-400 text-sm">Real-time analysis of financial news headlines to gauge market fear and greed.</p>
+            <div class="glass rounded-3xl p-8 hover:-translate-y-2 transition-transform duration-300">
+                <div class="text-xs font-mono font-semibold text-primary uppercase tracking-wider mb-3">Sentiment Engine</div>
+                <div class="text-4xl font-extrabold text-slate-900 mb-3">VADER NLP</div>
+                <p class="text-slate-600 text-sm">Real-time analysis of financial news headlines to gauge market fear and greed.</p>
             </div>
 
             <!-- Large Card 2 -->
-            <div class="md:col-span-2 glass rounded-2xl p-8 hover:border-white/10 transition-colors">
-                <div class="text-xs font-mono text-gray-500 uppercase tracking-wider mb-2">Infrastructure</div>
-                <div class="text-3xl font-bold text-white mb-4">100% Serverless</div>
-                <div class="flex flex-wrap gap-2">
-                    <span class="px-3 py-1 rounded-full bg-white/5 border border-white/10 text-xs text-gray-300">Python</span>
-                    <span class="px-3 py-1 rounded-full bg-white/5 border border-white/10 text-xs text-gray-300">Supabase</span>
-                    <span class="px-3 py-1 rounded-full bg-white/5 border border-white/10 text-xs text-gray-300">Streamlit</span>
-                    <span class="px-3 py-1 rounded-full bg-white/5 border border-white/10 text-xs text-gray-300">GitHub Actions</span>
+            <div class="md:col-span-2 glass rounded-3xl p-8 hover:-translate-y-2 transition-transform duration-300">
+                <div class="text-xs font-mono font-semibold text-primary uppercase tracking-wider mb-4">Infrastructure Stack</div>
+                <div class="flex flex-wrap gap-3">
+                    <span class="px-4 py-2 rounded-xl bg-white/80 border border-slate-200 text-sm font-medium text-slate-700 shadow-sm">Python</span>
+                    <span class="px-4 py-2 rounded-xl bg-white/80 border border-slate-200 text-sm font-medium text-slate-700 shadow-sm">Supabase</span>
+                    <span class="px-4 py-2 rounded-xl bg-white/80 border border-slate-200 text-sm font-medium text-slate-700 shadow-sm">Streamlit</span>
+                    <span class="px-4 py-2 rounded-xl bg-white/80 border border-slate-200 text-sm font-medium text-slate-700 shadow-sm">GitHub Actions</span>
+                    <span class="px-4 py-2 rounded-xl bg-white/80 border border-slate-200 text-sm font-medium text-slate-700 shadow-sm">XGBoost</span>
                 </div>
             </div>
         </div>
     </section>
 
     <!-- HOW IT WORKS -->
-    <section id="how-it-works" class="relative z-10 py-24 px-6 border-t border-white/5 bg-surface/50">
+    <section id="how-it-works" class="relative z-10 py-24 px-6">
         <div class="max-w-4xl mx-auto">
-            <h2 class="text-3xl font-bold tracking-tight mb-16 text-center">The Confluence Engine</h2>
+            <h2 class="text-3xl md:text-4xl font-bold tracking-tight mb-16 text-center text-slate-900">The Confluence Engine</h2>
             
-            <div class="space-y-12">
-                <div class="flex gap-6">
-                    <div class="flex-shrink-0 w-10 h-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center font-mono text-sm text-gray-400">01</div>
+            <div class="space-y-8">
+                <div class="glass rounded-2xl p-6 md:p-8 flex gap-6 items-start hover:-translate-y-1 transition-transform duration-300">
+                    <div class="flex-shrink-0 w-12 h-12 rounded-2xl bg-gradient-to-br from-primary to-purple-600 flex items-center justify-center font-mono text-lg font-bold text-white shadow-lg shadow-primary/30">01</div>
                     <div>
-                        <h3 class="text-xl font-semibold text-white mb-2">Market Ingestion</h3>
-                        <p class="text-gray-400 leading-relaxed">The engine fetches live 1-hour XAUUSD candles and calculates institutional technical indicators (RSI, MACD, Bollinger Bands) directly from the market.</p>
+                        <h3 class="text-xl font-bold text-slate-900 mb-2">Market Ingestion</h3>
+                        <p class="text-slate-600 leading-relaxed">The engine fetches live 1-hour XAUUSD candles and calculates institutional technical indicators (RSI, MACD, Bollinger Bands) directly from the market.</p>
                     </div>
                 </div>
                 
-                <div class="flex gap-6">
-                    <div class="flex-shrink-0 w-10 h-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center font-mono text-sm text-gray-400">02</div>
+                <div class="glass rounded-2xl p-6 md:p-8 flex gap-6 items-start hover:-translate-y-1 transition-transform duration-300">
+                    <div class="flex-shrink-0 w-12 h-12 rounded-2xl bg-gradient-to-br from-primary to-purple-600 flex items-center justify-center font-mono text-lg font-bold text-white shadow-lg shadow-primary/30">02</div>
                     <div>
-                        <h3 class="text-xl font-semibold text-white mb-2">NLP Sentiment Analysis</h3>
-                        <p class="text-gray-400 leading-relaxed">Our VADER NLP engine scans live financial news headlines, scoring market sentiment from -1.0 (Extreme Fear) to +1.0 (Extreme Greed).</p>
+                        <h3 class="text-xl font-bold text-slate-900 mb-2">NLP Sentiment Analysis</h3>
+                        <p class="text-slate-600 leading-relaxed">Our VADER NLP engine scans live financial news headlines, scoring market sentiment from -1.0 (Extreme Fear) to +1.0 (Extreme Greed).</p>
                     </div>
                 </div>
 
-                <div class="flex gap-6">
-                    <div class="flex-shrink-0 w-10 h-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center font-mono text-sm text-gray-400">03</div>
+                <div class="glass rounded-2xl p-6 md:p-8 flex gap-6 items-start hover:-translate-y-1 transition-transform duration-300">
+                    <div class="flex-shrink-0 w-12 h-12 rounded-2xl bg-gradient-to-br from-primary to-purple-600 flex items-center justify-center font-mono text-lg font-bold text-white shadow-lg shadow-primary/30">03</div>
                     <div>
-                        <h3 class="text-xl font-semibold text-white mb-2">XGBoost Decision Matrix</h3>
-                        <p class="text-gray-400 leading-relaxed">The AI only triggers a BUY/SELL signal when technicals and sentiment align. If confluence isn't met, it stays flat. Zero emotional bias.</p>
+                        <h3 class="text-xl font-bold text-slate-900 mb-2">XGBoost Decision Matrix</h3>
+                        <p class="text-slate-600 leading-relaxed">The AI only triggers a BUY/SELL signal when technicals and sentiment align. If confluence isn't met, it stays flat. Zero emotional bias.</p>
                     </div>
                 </div>
             </div>
@@ -190,17 +248,19 @@
     </section>
 
     <!-- FOOTER CTA -->
-    <section class="relative z-10 py-32 px-6 text-center border-t border-white/5">
-        <h2 class="text-4xl md:text-5xl font-bold tracking-tight mb-6">Ready to see the engine?</h2>
-        <p class="text-gray-400 mb-10 max-w-xl mx-auto">Access the live terminal, view the historical track record, and monitor real-time AI predictions.</p>
-        <a href="https://ai-gold-predictor.streamlit.app/" target="_blank" class="inline-flex items-center gap-2 bg-white text-black font-medium px-8 py-4 rounded-md hover:bg-gray-200 transition-colors text-lg">
-            Open Live Terminal
-        </a>
+    <section class="relative z-10 py-32 px-6 text-center">
+        <div class="max-w-3xl mx-auto glass rounded-3xl p-12 md:p-16">
+            <h2 class="text-4xl md:text-5xl font-bold tracking-tight mb-6 text-slate-900">Ready to see the engine?</h2>
+            <p class="text-slate-600 mb-10 text-lg">Access the live terminal, view the historical track record, and monitor real-time AI predictions.</p>
+            <a href="https://ai-gold-predictor.streamlit.app/" target="_blank" class="inline-flex items-center gap-2 bg-slate-900 text-white font-medium px-8 py-4 rounded-xl hover:bg-slate-800 transition-all shine-btn shadow-xl shadow-slate-900/20 text-lg">
+                Open Live Terminal
+            </a>
+        </div>
         
-        <div class="mt-24 pt-8 border-t border-white/5 flex flex-col md:flex-row justify-between items-center text-xs text-gray-600 font-mono">
+        <div class="mt-16 flex flex-col md:flex-row justify-between items-center text-xs text-slate-400 font-mono max-w-6xl mx-auto px-6">
             <div>© 2026 AI Gold Predictor. All systems operational.</div>
-            <div class="flex gap-4 mt-4 md:mt-0">
-                <span>Status: Online</span>
+            <div class="flex gap-6 mt-4 md:mt-0">
+                <span class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-accent"></span> Status: Online</span>
                 <span>Latency: 42ms</span>
             </div>
         </div>
