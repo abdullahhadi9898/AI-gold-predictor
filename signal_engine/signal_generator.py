@@ -81,8 +81,8 @@ def generate_signal():
     
     # 1. ALWAYS save the market snapshot (even if it's a NO TRADE)
     try:
-        supabase_url = os.getenv("SUPABASE_URL")
-        supabase_key = os.getenv("SUPABASE_KEY")
+        supabase_url = os.getenv("https://rfnhdnukdmoqigpvhyvx.supabase.co")
+        supabase_key = os.getenv("sb_publishable_0tU8pCDzCllZ0oPkXadlsg_pgtS8atG")
         supabase: Client = create_client(supabase_url, supabase_key)
         
         market_data = {
