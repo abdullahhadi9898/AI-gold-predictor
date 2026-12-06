@@ -76,7 +76,27 @@ def generate_signal():
     print(f"💡 Reason: {reason}")
     print("=" * 45 + "\n")
 
-    # 🚀 TRIGGER THE DELIVERY SYSTEM & SAVE TO DATABASE
+        # 🚀 TRIGGER THE DELIVERY SYSTEM & SAVE TO DATABASE
+    print("📡 Dispatching alerts and saving data...")
+    
+    # 1. ALWAYS save the market snapshot (even if it's a NO TRADE)
+    try:
+        supabase_url = os.getenv("SUPABASE_URL")
+        supabase_key = os.getenv("SUPABASE_KEY")
+        supabase: Client = create_client(supabase_url, supabase_key)
+        
+        market_data = {
+            "price": current_price,
+            "ai_prediction": ai_direction,
+            "sentiment_score": sentiment_score,
+            "signal_generated": signal
+        }
+        supabase.table("market_data").insert(market_data).execute()
+        print("✅ Market data saved to database!")
+    except Exception as e:
+        print(f"❌ Failed to save market data: {e}")
+
+    # 2. ONLY save the signal and send alerts if we are actually trading
     if signal != "NO TRADE":
         signal_payload = {
             'signal': signal,
@@ -87,27 +107,22 @@ def generate_signal():
             'sentiment': sentiment_score,
             'reason': reason
         }
-        print("📡 Dispatching alerts...")
         send_to_discord(signal_payload)
         send_to_gmail(signal_payload)
 
-        # 💾 Save to Supabase Database
         try:
-            supabase_url = os.getenv("SUPABASE_URL")
-            supabase_key = os.getenv("SUPABASE_KEY")
-            supabase: Client = create_client(supabase_url, supabase_key)
-            
-            data_to_insert = {
+            signal_data = {
                 "signal_type": signal,
                 "entry_price": current_price,
                 "stop_loss": stop_loss,
                 "take_profit": take_profit,
                 "ai_direction": ai_direction,
-                "sentiment_score": sentiment_score
+                "sentiment_score": sentiment_score,
+                "status": "PENDING"
             }
-            supabase.table("signals").insert(data_to_insert).execute()
+            supabase.table("signals").insert(signal_data).execute()
             print("✅ Signal saved to database!")
         except Exception as e:
-            print(f"❌ Failed to save to database: {e}")
+            print(f"❌ Failed to save signal: {e}")
     else:
         print("💤 No trade generated. Alerts skipped.")
