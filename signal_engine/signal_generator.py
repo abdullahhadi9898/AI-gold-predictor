@@ -66,7 +66,9 @@ def generate_signal():
     print(f"🚨 XAUUSD SIGNAL: {signal}")
     print("=" * 45)
     print(f"📊 Entry Price:  ${current_price:.2f}")
+    supabase.table("market_data").insert(...).execute()
     if signal != "NO TRADE":
+        supabase.table("signals").insert(...).execute()
         print(f"🛑 Stop Loss:    ${stop_loss:.2f}")
         print(f"🎯 Take Profit:  ${take_profit:.2f}")
     print(f"🧠 AI Prediction:  {ai_direction}")
