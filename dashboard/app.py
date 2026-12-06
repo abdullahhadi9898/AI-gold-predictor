@@ -49,7 +49,7 @@ if dark_mode:
     h1,h2,h3,h4 { font-family:'Fraunces',serif !important; color:#f5ede0 !important; font-weight:600; }
     [data-testid="stSidebar"] { background-color:#0a0a0a; border-right:1px solid #2a2a2a; }
     [data-testid="stSidebar"] * { color:#f5ede0 !important; }
-    #MainMenu, footer, header { visibility:hidden; }
+    #MainMenu, footer { visibility:hidden; }
     .brand { font-family:'Fraunces',serif; font-weight:700; font-size:22px; color:#f5c542; letter-spacing:1px; margin-bottom: 20px;}
     .brand small { color:#888888; font-family:'Inter',sans-serif; font-size:11px; font-weight:400; letter-spacing:0; }
     .status { display:flex; align-items:center; gap:8px; font-size:12px; color:#888888; font-family:'Space Mono',monospace; margin-top:20px;}
