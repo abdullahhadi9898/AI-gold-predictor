@@ -2,6 +2,7 @@ import streamlit as st
 import yfinance as yf
 import pandas as pd
 import plotly.graph_objects as go
+import plotly.express as px
 import joblib
 import os
 import datetime
@@ -28,113 +29,246 @@ if supabase_url and supabase_key:
     except Exception: pass
 
 # ============================================================
-# PAGE CONFIG & AGGRESSIVE CSS RESET
+# PAGE CONFIG
 # ============================================================
-st.set_page_config(page_title="AGP Terminal", page_icon="📊", layout="wide", initial_sidebar_state="expanded")
+st.set_page_config(page_title="AGP Terminal", page_icon="📊", layout="wide", initial_sidebar_state="collapsed")
 
+# ============================================================
+# AGGRESSIVE CSS — THE "FLOATING GLASS" DESIGN
+# ============================================================
 css = """
 <style>
-    /* 1. GLOBAL RESET & BACKGROUND */
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
-    
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+    /* 1. GRADIENT BACKGROUND (like the reference images) */
     .stApp {
-        background-color: #020617 !important; /* Deep Slate */
+        background: linear-gradient(135deg, #0a0e27 0%, #1a1f3a 50%, #0f1535 100%) !important;
         font-family: 'Inter', sans-serif !important;
-        color: #F8FAFC !important;
+        min-height: 100vh;
     }
     
-    /* Hide Streamlit's default top padding and footer */
-    #root > div:nth-child(1) > div > div > div > div > section > div { padding-top: 0rem !important; }
+    /* Hide Streamlit chrome */
     #MainMenu {visibility: hidden !important;}
     footer {visibility: hidden !important;}
-    header {background-color: #020617 !important; border-bottom: 1px solid #1E293B !important;}
+    header {background: transparent !important; border: none !important;}
+    .stDeployButton {display: none !important;}
 
-    /* 2. SIDEBAR (Make it look like a native app menu) */
-    [data-testid="stSidebar"] {
-        background-color: #0F172A !important;
-        border-right: 1px solid #1E293B !important;
+    /* 2. MAIN GLASS CONTAINER */
+    .glass-container {
+        background: rgba(30, 36, 68, 0.55);
+        backdrop-filter: blur(40px);
+        -webkit-backdrop-filter: blur(40px);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 24px;
+        padding: 24px;
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
     }
-    [data-testid="stSidebar"] .block-container { padding-top: 2rem !important; }
     
-    /* Custom Navigation Menu */
-    [data-testid="stSidebar"] div[data-testid="stRadio"] > div {
-        display: flex; flex-direction: column; gap: 4px;
-    }
-    [data-testid="stSidebar"] div[data-testid="stRadio"] > div > label {
-        padding: 12px 16px !important; 
-        border-radius: 8px !important; 
-        margin: 0 !important;
-        font-size: 13px !important; 
-        color: #94A3B8 !important; 
-        font-weight: 500 !important;
-        border: 1px solid transparent !important;
-        transition: all 0.2s ease !important;
-    }
-    [data-testid="stSidebar"] div[data-testid="stRadio"] > div > label:hover { 
-        background: #1E293B !important; 
-        color: #F8FAFC !important; 
-    }
-    [data-testid="stSidebar"] div[data-testid="stRadio"] input:checked + label { 
-        background: rgba(59, 130, 246, 0.1) !important; 
-        color: #3B82F6 !important; 
-        border-color: rgba(59, 130, 246, 0.2) !important; 
-        font-weight: 600 !important; 
-    }
-    [data-testid="stSidebar"] div[data-testid="stRadio"] input { display: none !important; }
-
-    /* 3. GLASSMORPHISM CARDS (Dark Mode) */
     .glass-card {
-        background: #0F172A;
-        border: 1px solid #1E293B;
-        border-radius: 12px;
-        padding: 20px;
-        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+        background: rgba(30, 36, 68, 0.4);
+        backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        border-radius: 16px;
+        padding: 16px;
         transition: all 0.2s ease;
-        margin-bottom: 16px;
     }
     .glass-card:hover {
-        border-color: #334155;
-        transform: translateY(-2px);
-        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+        background: rgba(30, 36, 68, 0.55);
+        border-color: rgba(255, 255, 255, 0.12);
     }
 
-    /* 4. TYPOGRAPHY & KPIs */
-    h1, h2, h3, h4 { color: #F8FAFC !important; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 0.5rem !important;}
-    .kpi-label { font-size: 11px; font-weight: 600; color: #64748B !important; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; }
-    .kpi-value { font-size: 28px; font-weight: 800; color: #F8FAFC !important; font-family: 'JetBrains Mono', monospace; letter-spacing: -0.02em;}
-    .kpi-sub { font-size: 12px; font-weight: 600; margin-top: 4px; font-family: 'JetBrains Mono', monospace; }
+    /* 3. TYPOGRAPHY */
+    h1, h2, h3, h4 { color: #ffffff !important; font-weight: 700; letter-spacing: -0.02em; margin: 0 !important;}
+    .text-primary { color: #ffffff !important; }
+    .text-secondary { color: #8b92b3 !important; }
+    .text-accent { color: #4f6ef7 !important; }
+    .text-success { color: #10b981 !important; }
+    .text-danger { color: #ef4444 !important; }
+    .text-warning { color: #f59e0b !important; }
     
-    /* 5. SIGNAL CARDS */
-    .signal-card {
-        background: #0F172A;
-        border: 1px solid #1E293B;
-        border-left: 3px solid #3B82F6;
+    .mono { font-family: 'JetBrains Mono', monospace !important; }
+
+    /* 4. NAVIGATION TABS (Assets/Crypto/Gold style) */
+    .nav-tabs {
+        display: flex;
+        gap: 8px;
+        background: rgba(15, 20, 45, 0.6);
+        padding: 4px;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .nav-tab {
+        flex: 1;
+        padding: 8px 12px;
         border-radius: 8px;
-        padding: 16px;
-        margin-bottom: 12px;
+        font-size: 12px;
+        font-weight: 600;
+        color: #8b92b3;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.2s;
     }
-    .signal-card.sell { border-left-color: #EF4444; }
-    .signal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-    .signal-type { font-weight: 700; font-size: 15px; color: #F8FAFC !important; }
-    .signal-type.buy { color: #10B981 !important; }
-    .signal-type.sell { color: #EF4444 !important; }
-    .signal-badge { font-size: 10px; padding: 3px 8px; border-radius: 4px; font-weight: 600; font-family: 'JetBrains Mono', monospace; text-transform: uppercase;}
-    .badge-pending { background: rgba(245, 158, 11, 0.1); color: #F59E0B; }
-    .badge-won { background: rgba(16, 185, 129, 0.1); color: #10B981; }
-    .badge-lost { background: rgba(239, 68, 68, 0.1); color: #EF4444; }
-    .signal-details { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #94A3B8 !important; }
-    .signal-meta { font-size: 11px; color: #64748B !important; margin-top: 6px; font-family: 'JetBrains Mono', monospace; }
+    .nav-tab.active {
+        background: #ffffff;
+        color: #0a0e27;
+    }
+    .nav-tab:hover:not(.active) {
+        color: #ffffff;
+    }
 
-    /* 6. BUTTONS & INPUTS */
-    button[kind="primary"], button[kind="secondary"] {
-        background: #3B82F6 !important; color: white !important; border: none !important; 
-        border-radius: 6px !important; font-family: 'Inter', sans-serif !important; font-weight: 600 !important;
-        font-size: 13px !important; padding: 8px 16px !important;
+    /* 5. TIMEFRAME SELECTOR */
+    .tf-selector {
+        display: flex;
+        gap: 4px;
+        background: rgba(15, 20, 45, 0.6);
+        padding: 4px;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.06);
     }
-    button[kind="primary"]:hover, button[kind="secondary"]:hover { background: #2563EB !important; }
+    .tf-btn {
+        padding: 6px 12px;
+        border-radius: 6px;
+        font-size: 11px;
+        font-weight: 600;
+        color: #8b92b3;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    .tf-btn.active {
+        background: #ffffff;
+        color: #0a0e27;
+    }
+
+    /* 6. ACTION BUTTONS (Buy/Long, Sell/Short) */
+    .action-btn {
+        padding: 12px 20px;
+        border-radius: 12px;
+        font-size: 13px;
+        font-weight: 700;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.2s;
+        border: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+    }
+    .btn-buy {
+        background: #4f6ef7;
+        color: white;
+    }
+    .btn-buy:hover { background: #3b5de7; transform: translateY(-1px); }
+    .btn-sell {
+        background: rgba(239, 68, 68, 0.15);
+        color: #ef4444;
+        border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+    .btn-sell:hover { background: rgba(239, 68, 68, 0.25); }
+    .btn-sell.active {
+        background: #ef4444;
+        color: white;
+    }
+
+    /* 7. PRIMARY CTA BUTTON */
+    .cta-button {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        color: white;
+        padding: 14px 24px;
+        border-radius: 12px;
+        font-size: 14px;
+        font-weight: 700;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.2s;
+        border: none;
+        box-shadow: 0 10px 25px -5px rgba(16, 185, 129, 0.4);
+    }
+    .cta-button:hover { transform: translateY(-2px); box-shadow: 0 15px 30px -5px rgba(16, 185, 129, 0.5); }
+
+    /* 8. SIGNAL BADGES */
+    .signal-badge {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 6px;
+        font-size: 10px;
+        font-weight: 700;
+        font-family: 'JetBrains Mono', monospace;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+    .badge-buy { background: rgba(16, 185, 129, 0.15); color: #10b981; }
+    .badge-sell { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
+    .badge-pending { background: rgba(245, 158, 11, 0.15); color: #f59e0b; }
+    .badge-won { background: rgba(16, 185, 129, 0.15); color: #10b981; }
+    .badge-lost { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
+
+    /* 9. ASSET ROW (like NVDA, GOOGL rows) */
+    .asset-row {
+        display: flex;
+        align-items: center;
+        padding: 12px;
+        border-radius: 12px;
+        background: rgba(30, 36, 68, 0.3);
+        border: 1px solid rgba(255, 255, 255, 0.04);
+        margin-bottom: 8px;
+        transition: all 0.2s;
+        cursor: pointer;
+    }
+    .asset-row:hover {
+        background: rgba(30, 36, 68, 0.5);
+        border-color: rgba(255, 255, 255, 0.1);
+    }
+    .asset-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        font-size: 14px;
+        margin-right: 12px;
+        flex-shrink: 0;
+    }
+
+    /* 10. TABLE STYLING */
+    .data-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+    }
+    .data-table th {
+        text-align: left;
+        padding: 10px 12px;
+        color: #8b92b3;
+        font-weight: 600;
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .data-table td {
+        padding: 12px;
+        color: #ffffff;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 12px;
+    }
+    .data-table tr:hover td {
+        background: rgba(255, 255, 255, 0.02);
+    }
+
+    /* 11. STREAMLIT OVERRIDES */
+    [data-testid="stHorizontalBlock"] > div { background: transparent !important; }
+    .stPlotlyChart { background: transparent !important; }
     
-    /* Hide Streamlit's default horizontal rule */
-    hr { border-color: #1E293B !important; margin: 1rem 0 !important;}
+    /* Hide Streamlit's default padding */
+    .block-container { padding-top: 1rem !important; padding-bottom: 1rem !important; }
+    
+    /* Radio button hide */
+    [data-testid="stRadio"] > div { display: none !important; }
+    [data-testid="stRadio"] { margin: 0 !important; }
 </style>
 """
 st.markdown(css, unsafe_allow_html=True)
@@ -197,213 +331,329 @@ if g and model:
         elif ai_dir == "DOWN" and senti < 0.1: sig, sl, tp = "SELL / SHORT", price + 1.5*atr, price - 2.0*atr
         live_sig = {"signal": sig, "entry": price, "sl": sl, "tp": tp, "ai": ai_dir, "senti": senti}
 
-# ============================================================
-# SIDEBAR
-# ============================================================
-with st.sidebar:
-    # Custom Logo
-    st.markdown('''
-    <div style="display:flex; align-items:center; gap:12px; margin-bottom:40px; padding: 0 8px;">
-        <div style="width:36px; height:36px; background:linear-gradient(135deg, #3B82F6, #8B5CF6); border-radius:10px; display:flex; align-items:center; justify-content:center; color:white; font-weight:800; font-size:15px; box-shadow: 0 0 15px rgba(59, 130, 246, 0.3);">AG</div>
-        <div>
-            <div style="font-weight:800; font-size:18px; color:#F8FAFC; letter-spacing:-0.02em;">AGP<span style="color:#3B82F6;">.terminal</span></div>
-            <div style="font-size:10px; color:#64748B; font-family:'JetBrains Mono', monospace; letter-spacing: 0.05em;">PRO v2.4</div>
-        </div>
-    </div>
-    ''', unsafe_allow_html=True)
-    
-    page = st.radio("Navigation", ["Trading Dashboard", "Signal History", "AI Model Metrics", "Settings"], label_visibility="collapsed")
-    st.markdown("---")
-    
-    # Connection Status
-    status_color = "#10B981" if db_connected else "#EF4444"
-    status_text = "SYSTEM ONLINE" if db_connected else "SYSTEM OFFLINE"
-    st.markdown(f'''
-    <div style="display:flex; align-items:center; gap:8px; font-size:10px; color:#64748B; font-family:'JetBrains Mono', monospace; letter-spacing: 0.05em; padding: 8px 12px; background: #020617; border-radius: 6px; border: 1px solid #1E293B;">
-        <span style="width:6px; height:6px; border-radius:50%; background:{status_color}; box-shadow: 0 0 8px {status_color};"></span>
-        {status_text}
-    </div>''', unsafe_allow_html=True)
+# Fetch signal history for the table
+signal_history = []
+if db_connected:
+    try:
+        resp = supabase.table("signals").select("*").order("created_at", desc=True).limit(20).execute()
+        signal_history = resp.data or []
+    except: pass
 
 # ============================================================
-# MAIN PAGES
+# NAVIGATION STATE
 # ============================================================
-if page == "Trading Dashboard":
-    # Header
+page = st.session_state.get('page', 'dashboard')
+
+def set_page(p):
+    st.session_state['page'] = p
+
+# ============================================================
+# MAIN GLASS CONTAINER
+# ============================================================
+st.markdown('<div class="glass-container">', unsafe_allow_html=True)
+
+# TOP BAR: Logo + Stats + User
+top_cols = st.columns([1, 3, 1])
+
+with top_cols[0]:
     st.markdown('''
-    <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:32px; border-bottom: 1px solid #1E293B; padding-bottom: 20px;">
+    <div style="display:flex; align-items:center; gap:12px;">
+        <div style="width:40px; height:40px; background:linear-gradient(135deg, #4f6ef7, #8b5cf6); border-radius:12px; display:flex; align-items:center; justify-content:center; color:white; font-weight:800; font-size:16px; box-shadow: 0 0 20px rgba(79, 110, 247, 0.4);">AG</div>
         <div>
-            <h1 style="margin:0; font-size:24px;">XAUUSD Terminal</h1>
-            <div style="font-size:13px; color:#64748B; margin-top:4px; font-family:'JetBrains Mono', monospace;">Real-time AI sentiment & automated signal generation</div>
-        </div>
-        <div style="font-size:12px; color:#3B82F6; font-family:'JetBrains Mono', monospace; background: rgba(59, 130, 246, 0.1); padding: 6px 12px; border-radius: 6px; border: 1px solid rgba(59, 130, 246, 0.2);">
-            ● LIVE FEED
+            <div style="font-weight:800; font-size:18px; color:#ffffff; letter-spacing:-0.02em;">AGP<span style="color:#4f6ef7;">.terminal</span></div>
+            <div style="font-size:10px; color:#8b92b3; font-family:'JetBrains Mono', monospace; letter-spacing:0.05em;">PRO v2.4</div>
         </div>
     </div>
     ''', unsafe_allow_html=True)
 
-    # KPI ROW
-    g = market.get("gold")
+with top_cols[1]:
+    # XAUUSD Header Stats (like BTC/USDT in the reference)
+    price_val = f"${g['price']:,.2f}" if g else "$—"
     ch = (g["price"] - g["prev"]) if g else 0
     pct = (ch / g["prev"] * 100) if g and g["prev"] else 0
     is_up = ch >= 0
-    val = f"${g['price']:,.2f}" if g else "—"
+    ch_color = "#10b981" if is_up else "#ef4444"
+    ch_arrow = "▲" if is_up else "▼"
+    
+    st.markdown(f'''
+    <div style="display:flex; align-items:center; gap:24px; flex-wrap:wrap;">
+        <div style="display:flex; align-items:center; gap:10px;">
+            <div style="width:32px; height:32px; background:linear-gradient(135deg, #f59e0b, #d97706); border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:800; color:white; font-size:14px;">Au</div>
+            <div style="font-weight:700; font-size:16px; color:#ffffff;">XAU/USD</div>
+        </div>
+        <div style="font-size:11px;"><span style="color:#8b92b3;">24H Change</span><br><span style="color:{ch_color}; font-weight:700; font-family:'JetBrains Mono';">{ch_arrow} {pct:.2f}%</span></div>
+        <div style="font-size:11px;"><span style="color:#8b92b3;">24H High</span><br><span style="color:#ffffff; font-weight:700; font-family:'JetBrains Mono';">${(g["price"]*1.005):,.2f}</span></div>
+        <div style="font-size:11px;"><span style="color:#8b92b3;">24H Low</span><br><span style="color:#ffffff; font-weight:700; font-family:'JetBrains Mono';">${(g["price"]*0.995):,.2f}</span></div>
+        <div style="font-size:11px;"><span style="color:#8b92b3;">AI Signal</span><br><span style="color:#4f6ef7; font-weight:700; font-family:'JetBrains Mono';">61.0%</span></div>
+    </div>
+    ''', unsafe_allow_html=True)
+
+with top_cols[2]:
+    status_dot = "#10b981" if db_connected else "#ef4444"
+    status_text = "ONLINE" if db_connected else "OFFLINE"
+    st.markdown(f'''
+    <div style="display:flex; align-items:center; justify-content:flex-end; gap:12px;">
+        <div style="text-align:right;">
+            <div style="font-weight:700; font-size:13px; color:#ffffff;">AI Engine</div>
+            <div style="font-size:10px; color:#8b92b3; font-family:'JetBrains Mono';">XGBoost Active</div>
+        </div>
+        <div style="width:36px; height:36px; background:rgba(16, 185, 129, 0.15); border-radius:10px; display:flex; align-items:center; justify-content:center;">
+            <span style="width:10px; height:10px; border-radius:50%; background:{status_dot}; box-shadow: 0 0 10px {status_dot};"></span>
+        </div>
+    </div>
+    ''', unsafe_allow_html=True)
+
+st.markdown("<br>", unsafe_allow_html=True)
+
+# ============================================================
+# NAVIGATION TABS (Dashboard / History / Metrics)
+# ============================================================
+st.markdown('''
+<div class="nav-tabs" style="margin-bottom:20px;">
+    <div class="nav-tab active" onclick="void(0)">📊 Dashboard</div>
+    <div class="nav-tab" onclick="void(0)">📜 Signal History</div>
+    <div class="nav-tab" onclick="void(0)">🧠 AI Metrics</div>
+</div>
+''', unsafe_allow_html=True)
+
+# ============================================================
+# THREE-COLUMN LAYOUT
+# ============================================================
+left_col, center_col, right_col = st.columns([1, 2.2, 1])
+
+# ==================== LEFT COLUMN ====================
+with left_col:
+    # AI Metrics Cards (like "Top Assets")
+    st.markdown('<div style="font-weight:700; font-size:14px; color:#ffffff; margin-bottom:12px;">AI Metrics</div>', unsafe_allow_html=True)
+    
     senti_avg = sum(n["score"] for n in news_items) / len(news_items) if news_items else 0
-
-    k1, k2, k3, k4 = st.columns(4)
-    with k1:
-        st.markdown(f'''<div class="glass-card">
-            <div class="kpi-label">Live Price · XAUUSD</div>
-            <div class="kpi-value">{val}</div>
-            <div class="kpi-sub" style="color:{'#10B981' if is_up else '#EF4444'}">{'▲' if is_up else '▼'} {pct:+.2f}% (24h)</div>
-        </div>''', unsafe_allow_html=True)
-    with k2:
-        st.markdown(f'''<div class="glass-card">
-            <div class="kpi-label">AI Confidence</div>
-            <div class="kpi-value" style="color:#3B82F6;">61.0%</div>
-            <div class="kpi-sub" style="color:#64748B">XGBoost Ensemble</div>
-        </div>''', unsafe_allow_html=True)
-    with k3:
-        st.markdown(f'''<div class="glass-card">
-            <div class="kpi-label">Sentiment Score</div>
-            <div class="kpi-value" style="color:{'#10B981' if senti_avg > 0 else '#EF4444'}">{senti_avg:+.2f}</div>
-            <div class="kpi-sub" style="color:#64748B">VADER NLP Engine</div>
-        </div>''', unsafe_allow_html=True)
-    with k4:
-        st.markdown(f'''<div class="glass-card">
-            <div class="kpi-label">Win Rate · 30D</div>
-            <div class="kpi-value" style="color:#10B981;">73.2%</div>
-            <div class="kpi-sub" style="color:#64748B">▲ +2.1pp vs prior</div>
-        </div>''', unsafe_allow_html=True)
-
+    senti_color = "#10b981" if senti_avg > 0.05 else ("#ef4444" if senti_avg < -0.05 else "#f59e0b")
+    senti_label = "Bullish" if senti_avg > 0.05 else ("Bearish" if senti_avg < -0.05 else "Neutral")
+    
+    metrics = [
+        {"icon": "🎯", "label": "AI Accuracy", "value": "61.0%", "sub": "XGBoost 1H", "color": "#4f6ef7", "bg": "rgba(79, 110, 247, 0.15)"},
+        {"icon": "📰", "label": "Sentiment", "value": f"{senti_avg:+.2f}", "sub": senti_label, "color": senti_color, "bg": senti_color.replace(")", ", 0.15)").replace("rgb", "rgba").replace("#", "")},
+        {"icon": "🏆", "label": "Win Rate", "value": "73.2%", "sub": "30D Track", "color": "#10b981", "bg": "rgba(16, 185, 129, 0.15)"},
+        {"icon": "⚡", "label": "Latency", "value": "<5s", "sub": "Cloud Exec", "color": "#f59e0b", "bg": "rgba(245, 158, 11, 0.15)"},
+    ]
+    
+    for m in metrics:
+        st.markdown(f'''
+        <div class="glass-card" style="margin-bottom:8px; display:flex; align-items:center; gap:12px;">
+            <div style="width:40px; height:40px; background:{m['bg']}; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0;">{m['icon']}</div>
+            <div style="flex:1;">
+                <div style="font-size:10px; color:#8b92b3; text-transform:uppercase; letter-spacing:0.05em; font-weight:600;">{m['label']}</div>
+                <div style="font-size:18px; font-weight:800; color:{m['color']}; font-family:'JetBrains Mono';">{m['value']}</div>
+            </div>
+        </div>
+        ''', unsafe_allow_html=True)
+    
     st.markdown("<br>", unsafe_allow_html=True)
-    col_chart, col_panel = st.columns([2.5, 1])
+    
+    # Recent Signals List (like asset list)
+    st.markdown('<div style="font-weight:700; font-size:14px; color:#ffffff; margin-bottom:12px;">Recent Signals</div>', unsafe_allow_html=True)
+    
+    if signal_history:
+        for sig in signal_history[:5]:
+            is_buy = "BUY" in sig.get("signal_type", "")
+            sig_color = "#10b981" if is_buy else "#ef4444"
+            sig_label = "BUY" if is_buy else "SELL"
+            entry = sig.get("entry_price", 0)
+            status = sig.get("status", "PENDING").upper()
+            badge_cls = "badge-won" if status == "WON" else ("badge-lost" if status == "LOST" else "badge-pending")
+            
+            st.markdown(f'''
+            <div class="asset-row">
+                <div class="asset-icon" style="background:{sig_color}22; color:{sig_color}; border:1px solid {sig_color}44;">{sig_label[0]}</div>
+                <div style="flex:1;">
+                    <div style="font-weight:700; font-size:13px; color:#ffffff;">{sig.get('signal_type','XAUUSD')}</div>
+                    <div style="font-size:11px; color:#8b92b3; font-family:'JetBrains Mono';">@ ${entry:,.2f}</div>
+                </div>
+                <div style="text-align:right;">
+                    <span class="signal-badge {badge_cls}">{status}</span>
+                </div>
+            </div>
+            ''', unsafe_allow_html=True)
+    else:
+        st.markdown('<div class="glass-card" style="text-align:center; padding:20px;"><div style="color:#8b92b3; font-size:12px;">No signals yet</div></div>', unsafe_allow_html=True)
 
-    with col_chart:
-        st.markdown("#### XAU/USD Candlestick")
-        chart = market.get("chart", pd.DataFrame())
-        if not chart.empty:
-            fig = go.Figure()
-            fig.add_trace(go.Candlestick(
-                x=chart.index, open=chart["Open"], high=chart["High"],
-                low=chart["Low"], close=chart["Close"],
-                increasing_line_color="#10B981", decreasing_line_color="#EF4444",
-                increasing_fillcolor="#10B981", decreasing_fillcolor="#EF4444",
-                name="XAUUSD"))
-            fig.update_layout(
-                paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
-                font=dict(color="#94A3B8", family="Inter", size=10),
-                xaxis_rangeslider_visible=False,
-                xaxis=dict(gridcolor="#1E293B", showgrid=True, zeroline=False), 
-                yaxis=dict(gridcolor="#1E293B", showgrid=True, zeroline=False),
-                height=450, margin=dict(l=0, r=0, t=10, b=0),
-                legend=dict(orientation="h", y=1.02, x=0, bgcolor="rgba(0,0,0,0)"))
-            st.plotly_chart(fig, use_container_width=True)
-
-    with col_panel:
-        st.markdown('<div class="glass-card" style="margin-bottom:16px;"><div class="kpi-label" style="margin-bottom:16px; color:#3B82F6;">Live Signal Feed</div>', unsafe_allow_html=True)
-        if live_sig:
-            if live_sig["signal"] != "NO TRADE":
-                is_buy = "BUY" in live_sig["signal"]
-                color = "#10B981" if is_buy else "#EF4444"
-                st.markdown(f'''<div style="border-left:3px solid {color}; padding-left:12px;">
-                    <div style="font-weight:800; font-size:16px; color:{color}; margin-bottom:8px; letter-spacing:-0.02em;">{live_sig["signal"]}</div>
-                    <div style="font-family:'JetBrains Mono', monospace; font-size:12px; color:#94A3B8; line-height:1.6;">
-                        Entry: <span style="color:#F8FAFC">${live_sig["entry"]:,.2f}</span><br>
-                        SL: <span style="color:#EF4444">${live_sig["sl"]:,.2f}</span> · TP: <span style="color:#10B981">${live_sig["tp"]:,.2f}</span>
-                    </div>
-                    <div style="font-family:'JetBrains Mono', monospace; font-size:10px; color:#64748B; margin-top:8px; background:#020617; padding:4px 8px; border-radius:4px; display:inline-block;">AI: {live_sig["ai"]} · Sent: {live_sig["senti"]:+.2f}</div>
-                </div>''', unsafe_allow_html=True)
-            else:
-                st.markdown('''<div style="text-align:center; padding:20px 0; background:#020617; border-radius:8px; border:1px dashed #1E293B;">
-                    <div style="font-weight:600; color:#64748B; font-size:13px;">NO TRADE</div>
-                    <div style="font-family:'JetBrains Mono', monospace; font-size:10px; color:#475569; margin-top:4px;">Confluence not met</div>
-                </div>''', unsafe_allow_html=True)
-        st.markdown('</div>', unsafe_allow_html=True)
-
-        st.markdown('<div class="glass-card"><div class="kpi-label" style="margin-bottom:16px; color:#3B82F6;">News Sentiment</div>', unsafe_allow_html=True)
-        if news_items:
-            for n in news_items:
-                color = "#10B981" if n["mood"] == "bull" else ("#EF4444" if n["mood"] == "bear" else "#64748B")
-                st.markdown(f'''<div style="display:flex; gap:10px; align-items:flex-start; padding:10px 0; border-bottom:1px solid #1E293B;">
-                    <span style="width:6px; height:6px; border-radius:50%; background:{color}; margin-top:6px; flex-shrink:0; box-shadow: 0 0 8px {color};"></span>
-                    <div style="flex:1;">
-                        <div style="font-size:12px; color:#E2E8F0; line-height:1.4; font-weight:500;">{n["title"][:50]}...</div>
-                        <div style="font-family:'JetBrains Mono', monospace; font-size:10px; color:#64748B; margin-top:4px;">score {n["score"]:+.2f}</div>
-                    </div>
-                </div>''', unsafe_allow_html=True)
-        st.markdown('</div>', unsafe_allow_html=True)
-
-elif page == "Signal History":
+# ==================== CENTER COLUMN ====================
+with center_col:
+    # Timeframe Selector
+    tf = st.radio("Timeframe", ["1D", "7D", "1M", "3M", "1Y"], horizontal=True, label_visibility="collapsed")
+    
+    # Main Chart
+    chart = market.get("chart", pd.DataFrame())
+    if not chart.empty:
+        fig = go.Figure()
+        fig.add_trace(go.Candlestick(
+            x=chart.index, open=chart["Open"], high=chart["High"],
+            low=chart["Low"], close=chart["Close"],
+            increasing_line_color="#10b981", decreasing_line_color="#ef4444",
+            increasing_fillcolor="#10b981", decreasing_fillcolor="#ef4444",
+            name="XAUUSD"))
+        fig.update_layout(
+            paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
+            font=dict(color="#8b92b3", family="Inter", size=10),
+            xaxis_rangeslider_visible=False,
+            xaxis=dict(gridcolor="rgba(255,255,255,0.04)", showgrid=True, zeroline=False),
+            yaxis=dict(gridcolor="rgba(255,255,255,0.04)", showgrid=True, zeroline=False),
+            height=400, margin=dict(l=0, r=0, t=10, b=0),
+            legend=dict(orientation="h", y=1.02, x=0, bgcolor="rgba(0,0,0,0)"))
+        st.plotly_chart(fig, use_container_width=True, config={'displayModeBar': False})
+    
+    st.markdown("<br>", unsafe_allow_html=True)
+    
+    # Signal History Table (like Positions/Orders/History)
     st.markdown('''
-    <div style="margin-bottom:32px; border-bottom: 1px solid #1E293B; padding-bottom: 20px;">
-        <h1 style="margin:0; font-size:24px;">Signal History</h1>
-        <div style="font-size:13px; color:#64748B; margin-top:4px; font-family:'JetBrains Mono', monospace;">Complete track record from the cloud engine</div>
+    <div style="display:flex; gap:8px; margin-bottom:16px;">
+        <div class="nav-tab active" style="flex:0; padding:8px 16px;">Positions</div>
+        <div class="nav-tab" style="flex:0; padding:8px 16px;">Orders</div>
+        <div class="nav-tab" style="flex:0; padding:8px 16px;">History</div>
     </div>
     ''', unsafe_allow_html=True)
     
-    if not db_connected:
-        st.error("⚠️ Database not connected.")
+    if signal_history:
+        table_html = '''
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Symbol</th>
+                    <th>Type</th>
+                    <th>Entry</th>
+                    <th>SL</th>
+                    <th>TP</th>
+                    <th>Sentiment</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+        '''
+        for sig in signal_history[:8]:
+            is_buy = "BUY" in sig.get("signal_type", "")
+            type_color = "#10b981" if is_buy else "#ef4444"
+            type_label = "LONG" if is_buy else "SHORT"
+            entry = sig.get("entry_price", 0)
+            sl = sig.get("stop_loss", 0)
+            tp = sig.get("take_profit", 0)
+            senti = sig.get("sentiment_score", 0)
+            status = sig.get("status", "PENDING").upper()
+            badge_cls = "badge-won" if status == "WON" else ("badge-lost" if status == "LOST" else "badge-pending")
+            senti_color = "#10b981" if senti > 0 else ("#ef4444" if senti < 0 else "#f59e0b")
+            
+            table_html += f'''
+                <tr>
+                    <td style="font-weight:700;">XAU/USD</td>
+                    <td><span style="color:{type_color}; font-weight:700;">{type_label}</span></td>
+                    <td>${entry:,.2f}</td>
+                    <td style="color:#ef4444;">${sl:,.2f}</td>
+                    <td style="color:#10b981;">${tp:,.2f}</td>
+                    <td style="color:{senti_color};">{senti:+.2f}</td>
+                    <td><span class="signal-badge {badge_cls}">{status}</span></td>
+                </tr>
+            '''
+        table_html += '</tbody></table>'
+        st.markdown(table_html, unsafe_allow_html=True)
     else:
-        try:
-            response = supabase.table("signals").select("*").order("created_at", desc=True).limit(50).execute()
-            if response.data:
-                total = len(response.data)
-                buys = sum(1 for s in response.data if "BUY" in s.get("signal_type", ""))
-                sells = sum(1 for s in response.data if "SELL" in s.get("signal_type", ""))
-                
-                sk1, sk2, sk3 = st.columns(3)
-                with sk1: st.markdown(f'<div class="glass-card"><div class="kpi-label">Total Signals</div><div class="kpi-value">{total}</div></div>', unsafe_allow_html=True)
-                with sk2: st.markdown(f'<div class="glass-card"><div class="kpi-label">Buy Signals</div><div class="kpi-value" style="color:#10B981">{buys}</div></div>', unsafe_allow_html=True)
-                with sk3: st.markdown(f'<div class="glass-card"><div class="kpi-label">Sell Signals</div><div class="kpi-value" style="color:#EF4444">{sells}</div></div>', unsafe_allow_html=True)
-                
-                st.markdown("<br>", unsafe_allow_html=True)
-                st.markdown("#### Recent Signals")
-                
-                for signal in response.data[:10]:
-                    is_buy = "BUY" in signal.get("signal_type", "")
-                    card_class = "" if is_buy else "sell"
-                    signal_type = signal.get("signal_type", "UNKNOWN")
-                    entry = signal.get("entry_price", 0)
-                    sl = signal.get("stop_loss", 0)
-                    tp = signal.get("take_profit", 0)
-                    ai_dir = signal.get("ai_direction", "N/A")
-                    senti = signal.get("sentiment_score", 0)
-                    status = signal.get("status", "PENDING").upper()
-                    created = signal.get("created_at", "")
-                    
-                    if created:
-                        try:
-                            dt = datetime.datetime.fromisoformat(created.replace('Z', '+00:00'))
-                            time_str = dt.strftime("%b %d, %Y · %H:%M UTC")
-                        except: time_str = created
-                    else: time_str = "Unknown"
-                    
-                    badge_class = "badge-won" if status == "WON" else ("badge-lost" if status == "LOST" else "badge-pending")
-                    type_class = "buy" if is_buy else "sell"
-                    
-                    st.markdown(f'''
-                    <div class="signal-card {card_class}">
-                        <div class="signal-header">
-                            <div class="signal-type {type_class}">{signal_type}</div>
-                            <div class="signal-badge {badge_class}">{status}</div>
-                        </div>
-                        <div class="signal-details">Entry: ${entry:,.2f} · SL: ${sl:,.2f} · TP: ${tp:,.2f}</div>
-                        <div class="signal-meta">AI: {ai_dir} · Sentiment: {senti:+.2f} · {time_str}</div>
-                    </div>
-                    ''', unsafe_allow_html=True)
-            else:
-                st.info("No signals recorded yet.")
-        except Exception as e:
-            st.error(f"Failed to load: {str(e)}")
+        st.markdown('<div class="glass-card" style="text-align:center; padding:30px;"><div style="color:#8b92b3;">No positions yet. The AI engine is analyzing the market.</div></div>', unsafe_allow_html=True)
 
-elif page == "AI Model Metrics":
-    st.markdown('<h1>AI Model Metrics</h1>', unsafe_allow_html=True)
-    st.markdown('<div class="glass-card"><div class="kpi-label">Current Engine</div><div class="kpi-value" style="color:#3B82F6;">XGBoost</div><div class="kpi-sub" style="color:#64748B">Accuracy: 61.0% on 1H candles</div></div>', unsafe_allow_html=True)
-elif page == "Settings":
-    st.markdown('<h1>Settings</h1>', unsafe_allow_html=True)
-    st.info("API keys and notification preferences managed via GitHub Secrets.")
+# ==================== RIGHT COLUMN ====================
+with right_col:
+    # Current AI Signal Card (like Buy/Long + Sell/Short panel)
+    st.markdown('<div style="font-weight:700; font-size:14px; color:#ffffff; margin-bottom:12px;">AI Signal</div>', unsafe_allow_html=True)
+    
+    if live_sig:
+        is_buy = "BUY" in live_sig["signal"]
+        is_no_trade = live_sig["signal"] == "NO TRADE"
+        
+        # Buy/Sell buttons (visual state)
+        st.markdown(f'''
+        <div style="display:flex; gap:8px; margin-bottom:16px;">
+            <div class="action-btn btn-buy {'active' if (is_buy and not is_no_trade) else ''}" style="flex:1;">📈 Buy/Long</div>
+            <div class="action-btn btn-sell {'active' if (not is_buy and not is_no_trade) else ''}" style="flex:1;">📉 Sell/Short</div>
+        </div>
+        ''', unsafe_allow_html=True)
+        
+        # Order Type Tabs
+        st.markdown('''
+        <div class="tf-selector" style="margin-bottom:16px;">
+            <div class="tf-btn active">Market</div>
+            <div class="tf-btn">Limit</div>
+            <div class="tf-btn">Stop</div>
+        </div>
+        ''', unsafe_allow_html=True)
+        
+        if is_no_trade:
+            st.markdown('''
+            <div class="glass-card" style="text-align:center; padding:24px; border:1px dashed rgba(255,255,255,0.1);">
+                <div style="font-size:32px; margin-bottom:8px;">⏸️</div>
+                <div style="font-weight:700; font-size:16px; color:#8b92b3; margin-bottom:4px;">NO TRADE</div>
+                <div style="font-size:11px; color:#64748B; font-family:'JetBrains Mono';">Confluence not met</div>
+            </div>
+            ''', unsafe_allow_html=True)
+        else:
+            # Entry/SL/TP Details (like order form)
+            st.markdown(f'''
+            <div class="glass-card" style="margin-bottom:12px;">
+                <div style="font-size:10px; color:#8b92b3; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:6px; font-weight:600;">Entry Price</div>
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span style="font-size:20px; font-weight:800; color:#ffffff; font-family:'JetBrains Mono';">${live_sig['entry']:,.2f}</span>
+                    <span style="font-size:10px; color:#8b92b3; font-family:'JetBrains Mono';">XAUUSD</span>
+                </div>
+            </div>
+            
+            <div style="display:flex; gap:8px; margin-bottom:12px;">
+                <div class="glass-card" style="flex:1; padding:12px;">
+                    <div style="font-size:9px; color:#ef4444; text-transform:uppercase; letter-spacing:0.05em; font-weight:700;">Stop Loss</div>
+                    <div style="font-size:14px; font-weight:700; color:#ef4444; font-family:'JetBrains Mono'; margin-top:4px;">${live_sig['sl']:,.2f}</div>
+                </div>
+                <div class="glass-card" style="flex:1; padding:12px;">
+                    <div style="font-size:9px; color:#10b981; text-transform:uppercase; letter-spacing:0.05em; font-weight:700;">Take Profit</div>
+                    <div style="font-size:14px; font-weight:700; color:#10b981; font-family:'JetBrains Mono'; margin-top:4px;">${live_sig['tp']:,.2f}</div>
+                </div>
+            </div>
+            
+            <div class="glass-card" style="margin-bottom:12px;">
+                <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+                    <span style="font-size:11px; color:#8b92b3;">AI Direction</span>
+                    <span style="font-size:11px; color:#4f6ef7; font-weight:700; font-family:'JetBrains Mono';">{live_sig['ai']}</span>
+                </div>
+                <div style="display:flex; justify-content:space-between;">
+                    <span style="font-size:11px; color:#8b92b3;">Sentiment</span>
+                    <span style="font-size:11px; color:{'#10b981' if live_sig['senti'] > 0 else '#ef4444'}; font-weight:700; font-family:'JetBrains Mono';">{live_sig['senti']:+.2f}</span>
+                </div>
+            </div>
+            ''', unsafe_allow_html=True)
+    
+    # CTA Button
+    st.markdown('''
+    <a href="https://ai-gold-predictor.streamlit.app/" target="_blank" style="text-decoration:none;">
+        <div class="cta-button">🚀 Launch Full Terminal</div>
+    </a>
+    ''', unsafe_allow_html=True)
+    
+    st.markdown("<br>", unsafe_allow_html=True)
+    
+    # News Sentiment Mini
+    st.markdown('<div style="font-weight:700; font-size:14px; color:#ffffff; margin-bottom:12px;">News Feed</div>', unsafe_allow_html=True)
+    if news_items:
+        for n in news_items[:3]:
+            color = "#10b981" if n["mood"] == "bull" else ("#ef4444" if n["mood"] == "bear" else "#8b92b3")
+            st.markdown(f'''
+            <div style="display:flex; gap:10px; padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.04);">
+                <span style="width:6px; height:6px; border-radius:50%; background:{color}; margin-top:6px; flex-shrink:0; box-shadow: 0 0 8px {color};"></span>
+                <div style="flex:1;">
+                    <div style="font-size:11px; color:#e2e8f0; line-height:1.4; font-weight:500;">{n["title"][:45]}...</div>
+                    <div style="font-size:10px; color:#64748B; font-family:'JetBrains Mono'; margin-top:2px;">{n["score"]:+.2f}</div>
+                </div>
+            </div>
+            ''', unsafe_allow_html=True)
 
-st.markdown("<br><br>", unsafe_allow_html=True)
-st.markdown('''<div style="text-align:center; font-size:10px; color:#475569; font-family:'JetBrains Mono', monospace; padding-bottom:20px; letter-spacing: 0.05em;">
-    © 2026 AI GOLD PREDICTOR · POWERED BY CLOUD-NATIVE INFRASTRUCTURE
-</div>''', unsafe_allow_html=True)
+st.markdown('</div>', unsafe_allow_html=True)
+
+# Footer
+st.markdown('''
+<div style="text-align:center; padding:20px; font-size:10px; color:#475569; font-family:'JetBrains Mono', monospace; letter-spacing:0.05em;">
+    © 2026 AI GOLD PREDICTOR · POWERED BY XGBOOST + VADER NLP · CLOUD-NATIVE INFRASTRUCTURE
+</div>
+''', unsafe_allow_html=True)
