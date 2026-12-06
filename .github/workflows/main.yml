@@ -8,7 +8,7 @@ on:
 jobs:
   run-signal-engine:
     runs-on: ubuntu-latest
-    
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v3
@@ -23,7 +23,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install yfinance pandas scikit-learn vaderSentiment requests python-dotenv joblib supabase
 
-            - name: Create .env file from Secrets
+      - name: Create .env file from Secrets
         run: |
           echo "DISCORD_WEBHOOK_URL=${{ secrets.DISCORD_WEBHOOK_URL }}" > .env
           echo "GMAIL_ADDRESS=${{ secrets.GMAIL_ADDRESS }}" >> .env
