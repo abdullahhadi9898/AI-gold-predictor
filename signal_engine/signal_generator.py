@@ -1,38 +1,35 @@
-from dotenv import load_dotenv
-load_dotenv()   # 👈 THIS loads the .env file so os.getenv() can see the keys
-from supabase import create_client, Client
-import os
 import yfinance as yf
 import pandas as pd
 import joblib
 import sys
+import os
+from dotenv import load_dotenv
+from supabase import create_client, Client
 
+# Load .env file immediately
+load_dotenv()
 
-def get_supabase_client():
-    """Initialize and return a Supabase client (created inside the call stack
-    that uses it, avoiding any module-level / scoping issues)."""
-    supabase_url = os.getenv("SUPABASE_URL")
-    supabase_key = os.getenv("SUPABASE_KEY")
-
-    # Fallback to the project defaults if the env vars are missing
-    if not supabase_url:
-        supabase_url = "https://rfnhdnukdmoqigpvhyvx.supabase.co"
-    if not supabase_key:
-        supabase_key = "sb_publishable_0tU8pCDzCllZ0oPkXadlsg_pgtS8atG"
-
-    return create_client(supabase_url, supabase_key)
-
-# This allows us to import from the ai_engine and delivery folders
+# Allow imports from parent folders
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from ai_engine.sentiment import analyze_sentiment
 from delivery.dispatcher import send_to_discord, send_to_gmail
 
-def generate_signal():
-    # Initialize the Supabase client INSIDE the function so it's always
-    # bound before use (fixes UnboundLocalError).
-    supabase: Client = get_supabase_client()
 
+def get_supabase_client():
+    """Create and return a Supabase client from environment variables."""
+    url = os.getenv("SUPABASE_URL")
+    key = os.getenv("SUPABASE_KEY")
+    if not url or not key:
+        raise RuntimeError("SUPABASE_URL or SUPABASE_KEY not set in .env")
+    return create_client(url, key)
+
+
+def generate_signal():
     print("🚀 INITIALIZING GOLD SIGNAL ENGINE...\n")
+
+    # Initialize Supabase client at the VERY TOP of the function
+    supabase = get_supabase_client()
+    print("🔗 Supabase client initialized.")
 
     print("📡 Fetching live market data...")
     ticker = yf.Ticker("GC=F")
@@ -42,10 +39,9 @@ def generate_signal():
         print("❌ No live data available.")
         return
 
-    # Calculate Volatility (ATR)
+    current_price = float(df['Close'].iloc[-1])
     df['TR'] = df['High'] - df['Low']
     atr = df['TR'].mean()
-    current_price = df['Close'].iloc[-1]
 
     print("🧠 Consulting AI Brain...")
     model = joblib.load('ai_engine/gold_model.pkl')
@@ -68,13 +64,12 @@ def generate_signal():
     stop_loss = 0
     take_profit = 0
 
-    # TEST MODE: thresholds loosened so a signal always fires
-    if ai_direction == "UP" and sentiment_score > -1.0:
+    if ai_direction == "UP" and sentiment_score > -0.1:
         signal = "BUY / LONG 📈"
         reason = "AI predicts UP + News is Neutral/Bullish"
         stop_loss = current_price - (1.5 * atr)
         take_profit = current_price + (2.0 * atr)
-    elif ai_direction == "DOWN" and sentiment_score < 1.0:
+    elif ai_direction == "DOWN" and sentiment_score < 0.1:
         signal = "SELL / SHORT 📉"
         reason = "AI predicts DOWN + News is Neutral/Bearish"
         stop_loss = current_price + (1.5 * atr)
@@ -94,24 +89,20 @@ def generate_signal():
     print(f"💡 Reason: {reason}")
     print("=" * 45 + "\n")
 
-        # 🚀 TRIGGER THE DELIVERY SYSTEM & SAVE TO DATABASE
-    print("📡 Dispatching alerts and saving data...")
-    
-    # 1. ALWAYS save the market snapshot (even if it's a NO TRADE)
+    # 1. ALWAYS save market snapshot (even on NO TRADE)
+    print("💾 Saving market snapshot to Supabase...")
     try:
-        market_data = {
+        supabase.table("market_data").insert({
             "price": current_price,
             "ai_prediction": ai_direction,
             "sentiment_score": sentiment_score,
             "signal_generated": signal
-        }
-        supabase.table("market_data").insert(market_data).execute()
+        }).execute()
         print("✅ Market data saved to database!")
     except Exception as e:
         print(f"❌ Failed to save market data: {e}")
-        print(f"🔑 SUPABASE_URL loaded: {bool(os.getenv('SUPABASE_URL'))}")
 
-    # 2. ONLY save the signal and send alerts if we are actually trading
+    # 2. ONLY save signal + send alerts if we are trading
     if signal != "NO TRADE":
         signal_payload = {
             'signal': signal,
@@ -122,11 +113,12 @@ def generate_signal():
             'sentiment': sentiment_score,
             'reason': reason
         }
+        print("📡 Dispatching alerts...")
         send_to_discord(signal_payload)
         send_to_gmail(signal_payload)
 
         try:
-            signal_data = {
+            supabase.table("signals").insert({
                 "signal_type": signal,
                 "entry_price": current_price,
                 "stop_loss": stop_loss,
@@ -134,8 +126,7 @@ def generate_signal():
                 "ai_direction": ai_direction,
                 "sentiment_score": sentiment_score,
                 "status": "PENDING"
-            }
-            supabase.table("signals").insert(signal_data).execute()
+            }).execute()
             print("✅ Signal saved to database!")
         except Exception as e:
             print(f"❌ Failed to save signal: {e}")
