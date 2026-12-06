@@ -1,3 +1,5 @@
+from dotenv import load_dotenv
+load_dotenv()   # 👈 THIS loads the .env file so os.getenv() can see the keys
 from supabase import create_client, Client
 import os
 import yfinance as yf
@@ -95,6 +97,7 @@ def generate_signal():
         print("✅ Market data saved to database!")
     except Exception as e:
         print(f"❌ Failed to save market data: {e}")
+        print(f"🔑 SUPABASE_URL loaded: {bool(os.getenv('SUPABASE_URL'))}")
 
     # 2. ONLY save the signal and send alerts if we are actually trading
     if signal != "NO TRADE":
