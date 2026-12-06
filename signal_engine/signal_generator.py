@@ -6,12 +6,32 @@ import yfinance as yf
 import pandas as pd
 import joblib
 import sys
-import os
 
 # This allows us to import from the ai_engine and delivery folders
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from ai_engine.sentiment import analyze_sentiment
 from delivery.dispatcher import send_to_discord, send_to_gmail
+
+
+def get_supabase_client():
+    """Creates a Supabase client from the SUPABASE_URL / SUPABASE_KEY env vars.
+
+    Raises a RuntimeError if the credentials are missing so that failures
+    are loud and clear instead of silently writing nothing to the database.
+    """
+    supabase_url = os.getenv("SUPABASE_URL")
+    supabase_key = os.getenv("SUPABASE_KEY")
+
+    if not supabase_url or not supabase_key:
+        raise RuntimeError(
+            "Supabase credentials missing! "
+            f"SUPABASE_URL loaded: {bool(supabase_url)}, "
+            f"SUPABASE_KEY loaded: {bool(supabase_key)}. "
+            "Make sure the 'Create .env file' step in main.yml writes both secrets."
+        )
+
+    return create_client(supabase_url, supabase_key)
+
 
 def generate_signal():
     print("🚀 INITIALIZING GOLD SIGNAL ENGINE...\n")
@@ -68,9 +88,7 @@ def generate_signal():
     print(f"🚨 XAUUSD SIGNAL: {signal}")
     print("=" * 45)
     print(f"📊 Entry Price:  ${current_price:.2f}")
-    supabase.table("market_data").insert(...).execute()
     if signal != "NO TRADE":
-        supabase.table("signals").insert(...).execute()
         print(f"🛑 Stop Loss:    ${stop_loss:.2f}")
         print(f"🎯 Take Profit:  ${take_profit:.2f}")
     print(f"🧠 AI Prediction:  {ai_direction}")
@@ -78,26 +96,22 @@ def generate_signal():
     print(f"💡 Reason: {reason}")
     print("=" * 45 + "\n")
 
-        # 🚀 TRIGGER THE DELIVERY SYSTEM & SAVE TO DATABASE
+    # 🚀 TRIGGER THE DELIVERY SYSTEM & SAVE TO DATABASE
     print("📡 Dispatching alerts and saving data...")
-    
+
+    # Create the Supabase client ONCE up front. If credentials are missing,
+    # this raises immediately and the workflow fails loudly (no silent green).
+    supabase: Client = get_supabase_client()
+
     # 1. ALWAYS save the market snapshot (even if it's a NO TRADE)
-    try:
-        supabase_url = os.getenv("https://rfnhdnukdmoqigpvhyvx.supabase.co")
-        supabase_key = os.getenv("sb_publishable_0tU8pCDzCllZ0oPkXadlsg_pgtS8atG")
-        supabase: Client = create_client(supabase_url, supabase_key)
-        
-        market_data = {
-            "price": current_price,
-            "ai_prediction": ai_direction,
-            "sentiment_score": sentiment_score,
-            "signal_generated": signal
-        }
-        supabase.table("market_data").insert(market_data).execute()
-        print("✅ Market data saved to database!")
-    except Exception as e:
-        print(f"❌ Failed to save market data: {e}")
-        print(f"🔑 SUPABASE_URL loaded: {bool(os.getenv('SUPABASE_URL'))}")
+    market_data = {
+        "price": current_price,
+        "ai_prediction": ai_direction,
+        "sentiment_score": sentiment_score,
+        "signal_generated": signal
+    }
+    supabase.table("market_data").insert(market_data).execute()
+    print("✅ Market data saved to database!")
 
     # 2. ONLY save the signal and send alerts if we are actually trading
     if signal != "NO TRADE":
@@ -113,25 +127,20 @@ def generate_signal():
         send_to_discord(signal_payload)
         send_to_gmail(signal_payload)
 
-        try:
-            signal_data = {
-                "signal_type": signal,
-                "entry_price": current_price,
-                "stop_loss": stop_loss,
-                "take_profit": take_profit,
-                "ai_direction": ai_direction,
-                "sentiment_score": sentiment_score,
-                "status": "PENDING"
-            }
-            supabase.table("signals").insert(signal_data).execute()
-            print("✅ Signal saved to database!")
-        except Exception as e:
-            print(f"❌ Failed to save signal: {e}")
+        signal_data = {
+            "signal_type": signal,
+            "entry_price": current_price,
+            "stop_loss": stop_loss,
+            "take_profit": take_profit,
+            "ai_direction": ai_direction,
+            "sentiment_score": sentiment_score,
+            "status": "PENDING"
+        }
+        supabase.table("signals").insert(signal_data).execute()
+        print("✅ Signal saved to database!")
     else:
         print("💤 No trade generated. Alerts skipped.")
 
-from dotenv import load_dotenv
-load_dotenv()
 
 if __name__ == "__main__":
     try:
