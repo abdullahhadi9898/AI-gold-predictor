@@ -23,13 +23,21 @@ jobs:
           python -m pip install --upgrade pip
           pip install yfinance pandas scikit-learn vaderSentiment requests python-dotenv joblib supabase
 
-      - name: Debug Secrets
+      - name: Create .env file
         run: |
-          echo "=== .env contents ==="
-          cat .env
-          echo "=== checking keys exist ==="
+          echo "DISCORD_WEBHOOK_URL=${{ secrets.DISCORD_WEBHOOK_URL }}" > .env
+          echo "GMAIL_ADDRESS=${{ secrets.GMAIL_ADDRESS }}" >> .env
+          echo "GMAIL_APP_PASSWORD=${{ secrets.GMAIL_APP_PASSWORD }}" >> .env
+          echo "SUPABASE_URL=${{ secrets.SUPABASE_URL }}" >> .env
+          echo "SUPABASE_KEY=${{ secrets.SUPABASE_KEY }}" >> .env
+
+      - name: Verify .env (non-fatal)
+        run: |
+          echo "=== .env keys present ==="
           grep -q "SUPABASE_URL" .env && echo "SUPABASE_URL: PRESENT" || echo "SUPABASE_URL: MISSING"
           grep -q "SUPABASE_KEY" .env && echo "SUPABASE_KEY: PRESENT" || echo "SUPABASE_KEY: MISSING"
+          grep -q "DISCORD_WEBHOOK_URL" .env && echo "DISCORD: PRESENT" || echo "DISCORD: MISSING"
+        continue-on-error: true
 
       - name: Run Signal Generator
         run: python -u signal_engine/signal_generator.py
