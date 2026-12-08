@@ -8,6 +8,7 @@ import datetime
 from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
 from supabase import create_client, Client
 from dotenv import load_dotenv
+from streamlit_autorefresh import st_autorefresh
 
 load_dotenv()
 
