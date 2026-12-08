@@ -40,13 +40,10 @@ def generate_signal():
         return
 
     current_price = float(df['Close'].iloc[-1])
-    df['TR'] = df['High'] - df['Low']
-    atr = df['TR'].mean()
-
-    print("🧠 Consulting AI Brain...")
-    model = joblib.load('ai_engine/gold_model.pkl')
-
-        # Calculate the 5 features the new XGBoost brain expects
+    
+    # ==========================================
+    # CRITICAL FIX: Calculate the 5 features the new XGBoost brain expects
+    # ==========================================
     df['SMA_20'] = df['Close'].rolling(window=20).mean()
     
     delta = df['Close'].diff()
@@ -65,14 +62,14 @@ def generate_signal():
     
     df = df.dropna()
 
+    print("🧠 Consulting AI Brain...")
+    model = joblib.load('ai_engine/gold_model.pkl')
+
     if not df.empty:
         # Pass the 5 features to the new brain
         feats = ["SMA_20", "RSI", "MACD", "BB_Upper", "BB_Lower"]
         d = int(model.predict(df[feats].iloc[[-1]])[0])
-
-    latest_features = df[["SMA_20", "Price_Change_Pct", "Candle_Range"]].iloc[[-1]]
-    ai_prediction = model.predict(latest_features)[0]
-    ai_direction = "UP" if ai_prediction == 1 else "DOWN"
+        ai_direction = "UP" if d == 1 else "DOWN"
 
     print("📰 Analyzing Market Sentiment...")
     sentiment_score = analyze_sentiment()
@@ -86,13 +83,13 @@ def generate_signal():
     if ai_direction == "UP" and sentiment_score > -0.1:
         signal = "BUY / LONG 📈"
         reason = "AI predicts UP + News is Neutral/Bullish"
-        stop_loss = current_price - (1.5 * atr)
-        take_profit = current_price + (2.0 * atr)
+        stop_loss = current_price - (1.5 * df['BB_Std'].iloc[-1])
+        take_profit = current_price + (2.0 * df['BB_Std'].iloc[-1])
     elif ai_direction == "DOWN" and sentiment_score < 0.1:
         signal = "SELL / SHORT 📉"
         reason = "AI predicts DOWN + News is Neutral/Bearish"
-        stop_loss = current_price + (1.5 * atr)
-        take_profit = current_price - (2.0 * atr)
+        stop_loss = current_price + (1.5 * df['BB_Std'].iloc[-1])
+        take_profit = current_price - (2.0 * df['BB_Std'].iloc[-1])
     else:
         reason = f"AI says {ai_direction} but Sentiment ({sentiment_score:.2f}) disagrees. Stay safe!"
 
