@@ -38,25 +38,23 @@ css = """
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
     
     .stApp {
-        background-color: #020617 !important; /* Deep Slate */
+        background-color: #020617 !important;
         font-family: 'Inter', sans-serif !important;
         color: #F8FAFC !important;
     }
     
-    /* Hide Streamlit's default top padding and footer */
     #root > div:nth-child(1) > div > div > div > div > section > div { padding-top: 0rem !important; }
     #MainMenu {visibility: hidden !important;}
     footer {visibility: hidden !important;}
     header {background-color: #020617 !important; border-bottom: 1px solid #1E293B !important;}
 
-    /* 2. SIDEBAR (Make it look like a native app menu) */
+    /* 2. SIDEBAR */
     [data-testid="stSidebar"] {
         background-color: #0F172A !important;
         border-right: 1px solid #1E293B !important;
     }
     [data-testid="stSidebar"] .block-container { padding-top: 2rem !important; }
     
-    /* Custom Navigation Menu */
     [data-testid="stSidebar"] div[data-testid="stRadio"] > div {
         display: flex; flex-direction: column; gap: 4px;
     }
@@ -82,7 +80,7 @@ css = """
     }
     [data-testid="stSidebar"] div[data-testid="stRadio"] input { display: none !important; }
 
-    /* 3. GLASSMORPHISM CARDS (Dark Mode) */
+    /* 3. GLASSMORPHISM CARDS */
     .glass-card {
         background: #0F172A;
         border: 1px solid #1E293B;
@@ -133,7 +131,6 @@ css = """
     }
     button[kind="primary"]:hover, button[kind="secondary"]:hover { background: #2563EB !important; }
     
-    /* Hide Streamlit's default horizontal rule */
     hr { border-color: #1E293B !important; margin: 1rem 0 !important;}
 </style>
 """
@@ -177,20 +174,35 @@ market = load_market()
 news_items = load_news()
 model = load_model()
 
+# ============================================================
+# 5-FEATURE AI PREDICTION (FIXED)
+# ============================================================
 g = market.get("gold")
 live_sig = None
 if g and model:
     df = yf.Ticker("GC=F").history(period="5d", interval="15m")
-    df["SMA_20"] = df["Close"].rolling(20).mean()
-    df["Price_Change_Pct"] = df["Close"].pct_change() * 100
-    df["Candle_Range"] = df["High"] - df["Low"]
+    
+    # Calculate the 5 features the new XGBoost brain expects
+    df['SMA_20'] = df['Close'].rolling(window=20).mean()
+    delta = df['Close'].diff()
+    gain = (delta.where(delta > 0, 0)).rolling(window=14).mean()
+    loss = (-delta.where(delta < 0, 0)).rolling(window=14).mean()
+    df['RSI'] = 100 - (100 / (1 + gain / loss))
+    exp1 = df['Close'].ewm(span=12, adjust=False).mean()
+    exp2 = df['Close'].ewm(span=26, adjust=False).mean()
+    df['MACD'] = exp1 - exp2
+    df['BB_Mid'] = df['Close'].rolling(window=20).mean()
+    df['BB_Std'] = df['Close'].rolling(window=20).std()
+    df['BB_Upper'] = df['BB_Mid'] + (df['BB_Std'] * 2)
+    df['BB_Lower'] = df['BB_Mid'] - (df['BB_Std'] * 2)
     df = df.dropna()
+    
     if not df.empty:
-        feats = ["SMA_20", "Price_Change_Pct", "Candle_Range"]
+        feats = ["SMA_20", "RSI", "MACD", "BB_Upper", "BB_Lower"]
         d = int(model.predict(df[feats].iloc[[-1]])[0])
         ai_dir = "UP" if d == 1 else "DOWN"
         senti = sum(n["score"] for n in news_items) / len(news_items) if news_items else 0.0
-        atr = df["Candle_Range"].tail(20).mean()
+        atr = df['BB_Std'].tail(20).mean()
         price = df["Close"].iloc[-1]
         sig, sl, tp = "NO TRADE", 0, 0
         if ai_dir == "UP" and senti > -0.1: sig, sl, tp = "BUY / LONG", price - 1.5*atr, price + 2.0*atr
@@ -201,7 +213,6 @@ if g and model:
 # SIDEBAR
 # ============================================================
 with st.sidebar:
-    # Custom Logo
     st.markdown('''
     <div style="display:flex; align-items:center; gap:12px; margin-bottom:40px; padding: 0 8px;">
         <div style="width:36px; height:36px; background:linear-gradient(135deg, #3B82F6, #8B5CF6); border-radius:10px; display:flex; align-items:center; justify-content:center; color:white; font-weight:800; font-size:15px; box-shadow: 0 0 15px rgba(59, 130, 246, 0.3);">AG</div>
@@ -215,7 +226,6 @@ with st.sidebar:
     page = st.radio("Navigation", ["Trading Dashboard", "Signal History", "AI Model Metrics", "Settings"], label_visibility="collapsed")
     st.markdown("---")
     
-    # Connection Status
     status_color = "#10B981" if db_connected else "#EF4444"
     status_text = "SYSTEM ONLINE" if db_connected else "SYSTEM OFFLINE"
     st.markdown(f'''
@@ -228,7 +238,6 @@ with st.sidebar:
 # MAIN PAGES
 # ============================================================
 if page == "Trading Dashboard":
-    # Header
     st.markdown('''
     <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:32px; border-bottom: 1px solid #1E293B; padding-bottom: 20px;">
         <div>
@@ -241,7 +250,6 @@ if page == "Trading Dashboard":
     </div>
     ''', unsafe_allow_html=True)
 
-    # KPI ROW
     g = market.get("gold")
     ch = (g["price"] - g["prev"]) if g else 0
     pct = (ch / g["prev"] * 100) if g and g["prev"] else 0
