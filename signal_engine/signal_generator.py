@@ -46,10 +46,29 @@ def generate_signal():
     print("🧠 Consulting AI Brain...")
     model = joblib.load('ai_engine/gold_model.pkl')
 
-    df['SMA_20'] = df['Close'].rolling(20).mean()
-    df['Price_Change_Pct'] = df['Close'].pct_change() * 100
-    df['Candle_Range'] = df['High'] - df['Low']
+        # Calculate the 5 features the new XGBoost brain expects
+    df['SMA_20'] = df['Close'].rolling(window=20).mean()
+    
+    delta = df['Close'].diff()
+    gain = (delta.where(delta > 0, 0)).rolling(window=14).mean()
+    loss = (-delta.where(delta < 0, 0)).rolling(window=14).mean()
+    df['RSI'] = 100 - (100 / (1 + gain / loss))
+    
+    exp1 = df['Close'].ewm(span=12, adjust=False).mean()
+    exp2 = df['Close'].ewm(span=26, adjust=False).mean()
+    df['MACD'] = exp1 - exp2
+    
+    df['BB_Mid'] = df['Close'].rolling(window=20).mean()
+    df['BB_Std'] = df['Close'].rolling(window=20).std()
+    df['BB_Upper'] = df['BB_Mid'] + (df['BB_Std'] * 2)
+    df['BB_Lower'] = df['BB_Mid'] - (df['BB_Std'] * 2)
+    
     df = df.dropna()
+
+    if not df.empty:
+        # Pass the 5 features to the new brain
+        feats = ["SMA_20", "RSI", "MACD", "BB_Upper", "BB_Lower"]
+        d = int(model.predict(df[feats].iloc[[-1]])[0])
 
     latest_features = df[["SMA_20", "Price_Change_Pct", "Candle_Range"]].iloc[[-1]]
     ai_prediction = model.predict(latest_features)[0]
