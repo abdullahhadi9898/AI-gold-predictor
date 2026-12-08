@@ -3,7 +3,9 @@ yfinance
 pandas
 plotly
 joblib
+scikit-learn==1.7.2
+xgboost==3.2.0
 vaderSentiment
 supabase
 python-dotenv
-scikit-learn
+streamlit-autorefresh
