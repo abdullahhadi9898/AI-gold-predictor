@@ -136,6 +136,8 @@ css = """
 </style>
 """
 st.markdown(css, unsafe_allow_html=True)
+# Auto-refresh the whole page every 60 seconds (true live feed)
+st_autorefresh(interval=60000, key="auto_refresh")
 
 # ============================================================
 # DATA LOADERS
